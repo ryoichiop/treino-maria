@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1E3050">
+<title>Treino — Maria</title>
+<style>
+  :root{
+    --bg:#F5F7FA; --surface:#FFFFFF; --surface-2:#EDF1F6; --line:#DBE1EA;
+    --ink:#161E2C; --muted:#5C6879; --faint:#8A96A6;
+    --navy:#1E3050; --navy-ink:#FFFFFF;
+    --gold:#9A6B12; --gold-bg:#FBF1DC; --gold-line:#E6CF9B;
+    --strength:#1F6B57; --strength-bg:#E1F0EB;
+    --err:#B23A48;
+    --radius:14px; --maxw:920px;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html{overflow-x:hidden}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+  input,img{max-width:100%}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:20px 16px 96px}
+  a{color:var(--gold)} a:hover{text-decoration:underline}
+  button{font:inherit;cursor:pointer}
+  :focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+
+  .hd .eyebrow{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:700}
+  .hd h1{font-size:clamp(1.5rem,4.4vw,2.05rem);line-height:1.1;margin:.25em 0 .3em;letter-spacing:-.01em}
+  .hd p{color:var(--muted);margin:0;max-width:64ch;font-size:.94rem}
+  .star{color:var(--gold)}
+
+  .tabs{position:sticky;top:0;z-index:20;display:flex;gap:8px;overflow-x:auto;margin:16px -16px 0;padding:10px 16px;
+    background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);scrollbar-width:thin}
+  .tab{flex:0 0 auto;font-size:.85rem;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);
+    padding:8px 15px;border-radius:999px;white-space:nowrap}
+  .tab.is-active{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
+
+  .panel{padding-top:18px}
+  .panel[hidden]{display:none}
+
+  .golden{background:var(--gold-bg);border:1px solid var(--gold-line);border-radius:var(--radius);padding:13px 16px;font-size:.92rem;margin-bottom:14px}
+  .golden b{color:var(--gold)}
+  .legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:14px}
+  .lg{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px}
+  .lg h3{margin:0 0 4px;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+  .lg p{margin:0;font-size:.86rem;color:var(--muted)} .lg b{color:var(--ink)}
+  .pick{margin-top:6px;font-size:.95rem;color:var(--muted)} .pick b{color:var(--ink)}
+  .daygrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+  .daycard{text-align:left;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--navy);border-radius:12px;padding:12px 14px;color:var(--ink)}
+  .daycard .n{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:700}
+  .daycard .t{display:block;font-weight:700;margin-top:2px;font-size:.95rem}
+
+  .daybar{display:flex;align-items:baseline;gap:10px;background:var(--navy);color:var(--navy-ink);border-radius:12px;padding:12px 16px;margin-bottom:10px}
+  .daybar .n{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;opacity:.82;font-weight:700}
+  .daybar h2{margin:0;font-size:1.04rem;font-weight:700}
+  .daybar .sub{font-weight:400;opacity:.82;font-size:.92em}
+
+  .modes{display:inline-flex;margin-bottom:12px;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
+  .mode{border:none;background:transparent;color:var(--muted);font-size:.8rem;font-weight:600;padding:7px 15px}
+  .mode.is-active{background:var(--navy);color:var(--navy-ink)}
+  .sessionbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+  .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 16px;border-radius:10px;font-weight:600;font-size:.9rem}
+  .btn-primary{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
+  .btn-save{background:var(--strength);color:#fff;border-color:var(--strength)}
+  .sess-note{font-size:.85rem;color:var(--muted)}
+
+  .ex{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px;margin-bottom:11px}
+  .ex.logging{border-color:var(--navy)}
+  .ex__name{margin:0;font-size:1rem;font-weight:700;line-height:1.3}
+  .badge{display:inline-block;font-size:.62rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;vertical-align:middle;
+    padding:2px 6px;border-radius:5px;margin-left:5px;color:var(--strength);background:var(--strength-bg)}
+  .badge.b{color:#6D4AAE;background:#ECE6F7}
+  .ex__meta{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0 0}
+  .ex__sug{margin-top:8px;font-size:.78rem;line-height:1.45;color:var(--muted)}
+  .ex__sug:empty{display:none}
+  .ex__sug .sug__last{color:var(--ink);font-weight:600}
+  .ex__sug .sug__ref{color:#2a6fb0;font-weight:600}
+  .ex__sug .sug__adv{color:var(--gold);font-weight:700}
+  .ex__sug b{color:var(--gold)}
+  .ex__sug i{font-style:normal;color:var(--faint);font-weight:400}
+  .ex__sug .sug__none{color:var(--faint)}
+  .ex__sug .sug__plan{display:inline-block;font-size:.64rem;font-weight:700;background:#2a6fb0;color:#fff;border-radius:4px;padding:0 4px;margin:0 1px;vertical-align:1px;letter-spacing:.02em}
+  .chip{display:inline-flex;flex-direction:column;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:4px 9px}
+  .chip .k{font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:700}
+  .chip .v{font-size:.9rem;font-weight:700;line-height:1.2}
+  .ex__actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}
+  .ex__toggle{background:transparent;border:none;color:var(--gold);font-weight:600;font-size:.82rem;padding:0}
+  .ex__how,.ex__anim,.ex__pq{margin-top:9px;font-size:.86rem;color:var(--muted)}
+  .ex__how[hidden],.ex__anim[hidden],.ex__pq[hidden]{display:none}
+  .ex__pq p{margin:9px 0;line-height:1.5}
+  .ex__pq .lbl{display:block;margin-bottom:1px;font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+  .lbl.why{color:var(--gold)}.lbl.mus{color:#2a6fb0}.lbl.tip{color:#0a7d3c}
+  .loghead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .unitseg{display:inline-flex;margin-left:auto;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .unitseg .us{border:0;background:transparent;font:inherit;font-size:.72rem;font-weight:700;padding:3px 11px;color:var(--muted);cursor:pointer}
+  .unitseg .us.is-active{background:var(--navy);color:var(--navy-ink)}
+  .ex__how b{color:var(--ink)}
+  .ex__how .lbl{display:inline-block;font-size:.6rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--navy);
+    background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:2px 6px;margin-right:6px}
+  .ex__how .lbl.err{color:var(--err)} .ex__how .lbl.alt{color:var(--gold)}
+  .ex__how ol{margin:8px 0;padding-left:0;list-style:none;counter-reset:st}
+  .ex__how li{counter-increment:st;position:relative;padding:3px 0 3px 28px;color:var(--ink)}
+  .ex__how li::before{content:counter(st);position:absolute;left:0;top:3px;width:19px;height:19px;border-radius:50%;background:var(--navy);color:#fff;font-size:.66rem;font-weight:800;display:grid;place-items:center}
+
+  .anim{position:relative;width:100%;max-width:290px;margin:4px auto 0;aspect-ratio:1/1;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .anim img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:opacity .22s ease}
+  .anim .af--b{opacity:0}
+  .ex__anim:not([hidden]) .anim .af--b{animation:frameflip 1.4s infinite}
+  @keyframes frameflip{0%,49.9%{opacity:0}50%,100%{opacity:1}}
+  .anim__cap{text-align:center;font-size:.72rem;color:var(--faint);margin:6px 0 0}
+  .anim__loading{position:absolute;inset:0;display:grid;place-items:center;font-size:.8rem;color:var(--faint)}
+
+  .ex__log{margin-top:12px;border-top:1px dashed var(--line);padding-top:11px}
+  .ex__log[hidden]{display:none}
+  .ex__log .loghead{font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:700;margin-bottom:7px}
+  .setrow{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+  .setrow .setn{flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);
+    color:var(--muted);font-size:.7rem;font-weight:800;display:grid;place-items:center}
+  .in{width:100%;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:.95rem;color:var(--ink)}
+  .in::placeholder{color:var(--faint)}
+  .setrow .fld{flex:1 1 0;display:flex;align-items:center;gap:5px}
+  .setrow .u{font-size:.78rem;color:var(--faint);flex:0 0 auto}
+  .setrow .x{color:var(--faint);flex:0 0 auto}
+  .addset{margin-top:2px;background:transparent;border:1px dashed var(--line);color:var(--muted);border-radius:8px;padding:6px 10px;font-size:.82rem;font-weight:600}
+  .in-obs{display:block;width:100%;margin-top:9px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:.9rem;color:var(--ink);resize:vertical;min-height:42px}
+  .in-obs::placeholder{color:var(--faint)}
+  .ex-edit{border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}
+  .ex-edit:first-of-type{border-top:none;padding-top:2px}
+  .ee__name{font-weight:600;font-size:.9rem;margin-bottom:6px}
+  .ee__datelbl{display:block;font-size:.8rem;color:var(--muted);margin-bottom:12px}
+  .ee__date{font:inherit;font-size:.9rem;border:1px solid var(--line);border-radius:8px;padding:6px 9px;margin-left:6px;color:var(--ink)}
+  .ee__actions{display:flex;gap:8px;margin-top:14px}
+
+  .savebar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:center}
+  .savebar .info{font-size:.82rem;color:var(--muted);margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .savebar .btn{flex:0 0 auto}
+  .savebar[hidden]{display:none}
+
+  .histhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .histhead h2{margin:0;font-size:1.15rem;margin-right:auto}
+  .sess{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+  .sess__top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .syncbadge{font-size:.68rem;font-weight:700;letter-spacing:.02em;padding:1px 7px;border-radius:999px;white-space:nowrap}
+  .syncbadge.is-ok{color:#0a7d3c;background:rgba(16,160,72,.12)}
+  .syncbadge.is-pending{color:#8a5a00;background:rgba(214,158,46,.16)}
+  .sess__date{font-weight:700}
+  .sess__day{font-size:.8rem;color:var(--muted)}
+  .sess__edit{margin-left:auto;background:transparent;border:none;color:var(--gold);font-size:.8rem;font-weight:600}
+  .sess__del{margin-left:10px;background:transparent;border:none;color:var(--faint);font-size:.8rem}
+  .sess__line .obsnote{color:var(--faint);font-style:italic}
+  .sess__line{font-size:.86rem;margin-top:5px}
+  .sess__line .exn{font-weight:600}
+  .sess__line .sk{color:var(--faint);font-style:italic}
+  .empty{color:var(--muted);font-size:.9rem}
+
+  .prog h2,.gloss h2{font-size:1.15rem;margin:0 0 4px} .prog>p,.gloss>p{color:var(--muted);font-size:.9rem;margin:0 0 14px;max-width:64ch}
+  .ladder{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
+  .ladder h3{margin:0 0 10px;font-size:.95rem;display:flex;align-items:center;gap:8px}
+  .ladder h3 .t{font-size:.62rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--gold);background:var(--gold-bg);border:1px solid var(--gold-line);padding:2px 7px;border-radius:5px}
+  .steps{display:flex;flex-wrap:wrap;gap:7px;list-style:none;margin:0;padding:0;counter-reset:s}
+  .steps li{counter-increment:s;display:flex;align-items:center;gap:7px;font-size:.84rem;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px 11px}
+  .steps li::before{content:counter(s);display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--navy);color:#fff;font-size:.68rem;font-weight:800}
+  .steps li:last-child{background:var(--gold-bg);border-color:var(--gold-line)} .steps li:last-child::before{background:var(--gold)}
+  .gloss__grp{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);font-weight:800;margin:18px 0 8px}
+  .terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+  .term{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;border-left:3px solid var(--gold)}
+  .term dt{font-weight:700;font-size:.9rem;margin-bottom:3px} .term dd{margin:0;font-size:.85rem;color:var(--muted)} .term dd b{color:var(--ink)}
+
+  .toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .modal.show{display:flex}
+  .modal__box{background:var(--surface);border-radius:14px;padding:16px;max-width:560px;width:100%;max-height:80vh;overflow:auto}
+  .modal__box h3{margin:0 0 8px}
+  .modal textarea{width:100%;height:300px;font:inherit;font-size:.8rem;border:1px solid var(--line);border-radius:8px;padding:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hd">
+    <div class="eyebrow">Postura · braços e coxas · joelhos fortes</div>
+    <h1>Treino da Maria</h1>
+    <p>Toque num <b>dia</b>, aperte <b>▶ Iniciar treino</b> e registre séries, reps e carga. Cada exercício tem <b>Por quê</b>, <b>Como fazer</b> e <b>Ver animação</b>. Deixe em branco o que pulou. <span class="star">★</span> = posição alongada. Cada treino leva cerca de 40 minutos.</p>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Seções"></nav>
+  <main id="main"></main>
+</div>
+<div class="savebar" id="savebar" hidden>
+  <span class="info" id="saveinfo"></span>
+  <button class="btn" id="btnCancel">Cancelar</button>
+  <button class="btn btn-save" id="btnSave">Salvar treino</button>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal"><div class="modal__box"><h3>Copiar dados</h3><p class="empty">Selecione tudo e copie (Ctrl/Cmd+C):</p><textarea id="modalTxt" readonly></textarea><div style="margin-top:10px;text-align:right"><button class="btn" id="modalClose">Fechar</button></div></div></div>
+
+<script>
+(function(){
+  "use strict";
+  var S='<span class="star">★</span> ';
+  var IMG='img/';
+  var SYNC_URL='';
+  var SYNC_KEY='';
+
+  var DAYS=[
+   {id:'dia1',name:'Coxa + Glúteo',sub:'(quadríceps em foco)',ex:[
+    {id:'d1e1',pq:{pra:'É o principal construtor de força da coxa no seu plano: fortalece o quadríceps com o tronco apoiado e com a profundidade que você escolhe, o que permite treinar firme sem irritar o joelho.',mus:'Quadríceps (direta, principal); glúteo (direta); posterior de coxa e adutores (indireta).',srr:'3 × 10–15 com 2 reps de sobra: carga moderada e bastante repetição fortalecem a coxa sem pico de pressão na articulação.',dica:'Amplitude sem dor vale mais que carga: desça só até onde o joelho fica confortável e aumente a profundidade aos poucos, semana a semana.'},nm:'Leg press',bd:'Quadríceps',sets:3,reps:'10–15',rir:'2',rest:'90 s',an:'Leg_Press',ap:'Leg press 45° ou horizontal. Pés no meio da plataforma, largura do quadril.',st:['Encoste toda a coluna e o quadril no banco; pés no meio da plataforma.','Desça devagar (2–3 s) até onde o joelho não dói e o quadril não descola do banco.','Empurre pelo pé inteiro, sem travar o joelho no fim.','Joelhos apontam pra mesma direção dos pés o tempo todo.'],er:'joelhos caindo pra dentro; descolar o quadril; travar o joelho no topo.',alt:'Agachamento goblet até o banco.'},
+    {id:'d1e2',pq:{pra:'É o exercício que mais isola o quadríceps — exatamente o músculo que absorve o impacto no lugar do joelho. Coxa da frente mais firme também é o que reduz a flacidez ali.',mus:'Quadríceps (direta, isolado) — inclusive o vasto medial, que estabiliza a patela.',srr:'3 × 12–15 com 1–2 reps de sobra: repetições altas e controladas fortalecem sem exigir carga pesada sobre a patela.',dica:'Segurar 1 s em cima e descer em 3 s rende mais do que aumentar o peso. Dor leve (até 3 de 10) que passa logo é aceitável; acima disso, reduza a amplitude.'},nm:'Cadeira extensora',bd:'Quadríceps',sets:3,reps:'12–15',rir:'1–2',rest:'75 s',an:'Leg_Extensions',ap:'Cadeira extensora. Eixo da máquina alinhado ao joelho, rolo logo acima do tornozelo.',st:['Ajuste o encosto para o joelho ficar alinhado ao eixo da máquina.','Estenda os joelhos até quase esticar e segure 1 s apertando a coxa.','Desça devagar, em 3 s.','Se doer no fim da descida, encurte a amplitude (trabalhe só a metade de cima).'],er:'subir com tranco; soltar o peso na descida; carga que provoca dor.',alt:'Extensão de joelho sentada com caneleira ou elástico.'},
+    {id:'d1e3',pq:{pra:'Glúteo forte controla o quadril e impede o joelho de cair pra dentro. Também firma a parte de trás e de cima da coxa.',mus:'Glúteo máximo (direta, principal); posterior de coxa (direta, parcial); quadríceps (indireta).',srr:'3 × 10–12 com 1–2 de sobra: o glúteo aguenta carga, então aqui a progressão pode ser um pouco mais rápida.',dica:'Canelas na vertical no topo e força pelo calcanhar: é o que mantém o trabalho no glúteo e tira carga do joelho.'},nm:'Elevação pélvica (hip thrust)',bd:'Glúteo',sets:3,reps:'10–12',rir:'1–2',rest:'90 s',an:'Barbell_Hip_Thrust',ap:'Banco + barra com protetor (ou máquina de elevação pélvica). Costas apoiadas na borda do banco.',st:['Apoie as escápulas no banco, barra sobre o quadril, pés na largura do quadril.','Suba o quadril até alinhar joelho, quadril e ombro.','Aperte o glúteo 1 s em cima, queixo levemente pra baixo.','Desça controlado sem encostar no chão.'],er:'arquear a lombar no topo; empurrar pela ponta do pé.',alt:'Ponte de glúteo no chão com halter no quadril.'},
+    {id:'d1e4',pq:{pra:'Fortalecer os abdutores do quadril é uma das medidas com melhor resultado para dor na frente do joelho, porque alinha a perna.',mus:'Glúteo médio e mínimo (direta, principal); tensor da fáscia lata (indireta).',srr:'2 × 15–20: músculo de sustentação, responde bem a repetições altas com pouco descanso.',dica:'O glúteo médio é quem impede o joelho de cair pra dentro ao subir escada e agachar; por isso ele entra no plano do joelho.'},nm:'Cadeira abdutora',sets:2,reps:'15–20',rir:'1',rest:'60 s',an:'Thigh_Abductor',ap:'Cadeira abdutora. Tronco levemente inclinado à frente.',st:['Sente com a coluna apoiada, almofadas por fora dos joelhos.','Abra as pernas até o limite confortável; segure 1 s.','Volte devagar, sem deixar as placas baterem.'],er:'usar impulso; voltar rápido.',alt:'Abdução com miniband acima dos joelhos.'},
+    {id:'d1e5',pq:{pra:'Dose de postura em dia de perna: abrir os ombros depende de repetir o estímulo várias vezes na semana, não de um treino só.',mus:'Deltoide posterior, trapézio médio/inferior e rotadores externos do ombro (direta).',srr:'2 × 15 leves: manutenção do padrão, sem gastar muito tempo do treino.',dica:'É exercício de qualidade, não de carga: o que abre o ombro é o giro das mãos pra trás no fim, com as escápulas juntas.'},nm:'Face pull',bd:'Postura',sets:2,reps:'15',rir:'1–2',rest:'60 s',an:'Face_Pull',ap:'Polia na altura dos olhos + corda. Carga leve.',st:['Segure a corda com os polegares apontando pra trás.','Puxe em direção à testa, cotovelos altos e abertos.','Termine girando as mãos pra trás (posição de "duplo bíceps"); segure 1 s.','Volte devagar, sem deixar os ombros irem pra frente.'],er:'peso demais (vira remada); encolher os ombros; jogar o tronco pra trás.',alt:'Elástico preso na altura do rosto, mesmo movimento.'},
+    {id:'d1e6',pq:{pra:'Panturrilha forte ajuda a absorver impacto ao caminhar e descer escadas, aliviando o joelho.',mus:'Gastrocnêmio e sóleo (direta).',srr:'2 × 12–15 com pausas: o suficiente para fortalecer dentro dos 40 minutos.',dica:'Pausa de 1 s embaixo, com a panturrilha alongada, tira o impulso do tendão e faz o músculo trabalhar.'},nm:'Panturrilha em pé',sets:2,reps:'12–15',rir:'1',rest:'60 s',an:'Standing_Calf_Raises',ap:'Máquina de panturrilha em pé ou degrau com apoio para as mãos.',st:['Ponta dos pés no apoio, calcanhares pra fora.','Desça o calcanhar até alongar bem; segure 1 s embaixo.','Suba o mais alto que conseguir; segure 1 s.'],er:'quicar; amplitude curta.',alt:'Num degrau, com um halter na mão.'}
+   ]},
+   {id:'dia2',name:'Costas + Postura + Braço',sub:'',ex:[
+    {id:'d2e1',pq:{pra:'É o exercício central da sua postura: fortalece os músculos que puxam os ombros pra trás e mantêm as escápulas no lugar.',mus:'Romboides, trapézio médio e dorsal (direta); bíceps (indireta); eretores da coluna (estabilização).',srr:'3 × 10–12 com 1–2 de sobra: carga suficiente para fortalecer, com controle para segurar 1 s em cada repetição.',dica:'Pense em "peito pra frente, ombros pra trás e pra baixo" em cada repetição: é exatamente a postura que você quer levar pro dia a dia.'},nm:'Remada baixa no cabo',bd:'Postura',sets:3,reps:'10–12',rir:'1–2',rest:'90 s',an:'Seated_Cable_Rows',ap:'Remada sentada no cabo + puxador triângulo ou barra.',st:['Sente com o tronco ereto, joelhos levemente dobrados.','Comece juntando as escápulas; depois puxe os cotovelos pra trás, rente ao corpo.','Leve o puxador ao umbigo, peito aberto; segure 1 s.','Estenda os braços devagar, deixando as escápulas abrirem.'],er:'balançar o tronco; encolher os ombros; puxar só com o braço.',alt:'Remada unilateral com halter (serrote).'},
+    {id:'d2e2',pq:{pra:'Fortalece as costas de cima pra baixo e treina o trapézio inferior, que abaixa os ombros e alonga o pescoço. Ainda trabalha o bíceps de carona.',mus:'Dorsal (direta, principal); romboides e trapézio inferior (direta); bíceps (indireta).',srr:'3 × 10–12: faixa de fortalecimento com técnica estável.',dica:'Desça as escápulas antes de dobrar os cotovelos. Esse início é o que treina o trapézio inferior, músculo-chave pra postura.'},nm:'Puxada alta (pulldown)',sets:3,reps:'10–12',rir:'1–2',rest:'90 s',an:'Full_Range-Of-Motion_Lat_Pulldown',ap:'Máquina de puxada + barra, pegada um pouco mais larga que os ombros.',st:['Sente, trave as coxas e incline o tronco levemente pra trás.','Puxe a barra até a parte alta do peito, cotovelos pra baixo.','Segure 1 s com o peito aberto.','Volte devagar até os braços esticarem.'],er:'puxar atrás da nuca; balançar; fechar os ombros pra frente.',alt:'Pullover com halter no banco.'},
+    {id:'d2e3',pq:{pra:'Trabalha direto a parte de trás do ombro, que costuma ser fraca em quem tem os ombros fechados. É ela que "segura" o ombro aberto.',mus:'Deltoide posterior (direta, principal); romboides e trapézio médio (direta).',srr:'3 × 12–15: músculo pequeno, responde melhor a carga leve e repetição alta.',dica:'Carga leve e ombros longe das orelhas. Se o trapézio de cima (pescoço) cansar antes da parte de trás do ombro, o peso está alto.'},nm:'Crucifixo inverso na máquina',bd:'Postura',sets:3,reps:'12–15',rir:'1',rest:'60 s',an:'Reverse_Machine_Flyes',ap:'Peck deck invertido (sentada de frente pro encosto), pegadores na altura dos ombros.',st:['Peito apoiado no encosto, braços quase esticados à frente.','Abra os braços pra trás até a linha dos ombros.','Segure 1 s juntando as escápulas.','Volte devagar.'],er:'encolher os ombros; usar impulso; dobrar muito os cotovelos.',alt:'Crucifixo inverso com halteres, tronco inclinado.'},
+    {id:'d2e4',pq:{pra:'O tríceps é dois terços do braço e fica justamente na região onde a flacidez aparece. Ganhar músculo ali é o que muda o contorno.',mus:'Tríceps (direta, as três cabeças, com ênfase na lateral).',srr:'3 × 12–15 perto do limite: é um exercício seguro para chegar perto da falha.',dica:'O cotovelo é uma dobradiça parada: só o antebraço se move. Abrir a corda no fim aumenta a contração.'},nm:'Tríceps na polia com corda',bd:'Braço',sets:3,reps:'12–15',rir:'1',rest:'60 s',an:'Triceps_Pushdown_-_Rope_Attachment',ap:'Polia alta + corda.',st:['Cotovelos colados ao lado do corpo, tronco levemente inclinado.','Empurre a corda pra baixo e abra as pontas no final.','Estenda totalmente o cotovelo; segure 1 s.','Suba devagar até o antebraço passar um pouco da horizontal.'],er:'abrir os cotovelos; usar o peso do corpo; amplitude curta.',alt:'Tríceps coice com halter.'},
+    {id:'d2e5',pq:{pra:'Completa o braço pela frente. Bíceps e tríceps mais firmes dão forma ao braço inteiro.',mus:'Bíceps (direta, principal); braquial (direta, parcial).',srr:'3 × 12–15: tensão contínua do cabo com repetições altas.',dica:'O cabo mantém a tensão do começo ao fim. Faça com o peito aberto: até a rosca vira treino de postura.'},nm:'Rosca direta no cabo',bd:'Braço',sets:3,reps:'12–15',rir:'1',rest:'60 s',an:'Standing_Biceps_Cable_Curl',ap:'Polia baixa + barra reta ou W.',st:['Em pé, cotovelos ao lado do corpo, ombros pra trás.','Suba a barra sem tirar os cotovelos do lugar.','Aperte 1 s em cima.','Desça em 3 s até esticar.'],er:'balançar o tronco; cotovelos indo pra frente; ombros fechando.',alt:'Rosca direta com halteres.'},
+    {id:'d2e6',pq:{pra:'Fortalece os músculos que giram o ombro pra fora — o contrário da posição de ombro caído pra frente.',mus:'Infraespinal e redondo menor — rotadores externos do ombro (direta).',srr:'2 × 15 bem leves: exercício de precisão, sem buscar cansaço.',dica:'Esses músculos pequenos puxam o ombro pra trás e pra fora. Peso leve e controle total: aqui, pesado é sinônimo de errado.'},nm:'Rotação externa no cabo',bd:'Postura',sets:2,reps:'15',rir:'2',rest:'45 s',an:'External_Rotation_with_Cable',ap:'Polia na altura do cotovelo + pegador simples. Carga bem leve.',st:['De lado pra polia, cotovelo dobrado a 90° e colado na cintura (toalha dobrada entre o braço e o corpo ajuda).','Gire o antebraço pra fora, sem descolar o cotovelo.','Segure 1 s; volte devagar.'],er:'peso demais; cotovelo saindo do corpo; girar o tronco junto.',alt:'Rotação externa deitada de lado com halter leve.'}
+   ]},
+   {id:'dia3',name:'Posterior + Glúteo + Core',sub:'',ex:[
+    {id:'d3e1',pq:{pra:'Fortalece a parte de trás da coxa, que trabalha junto com o quadríceps para estabilizar o joelho. Também firma a coxa por trás.',mus:'Posterior de coxa — isquiotibiais (direta, principal); panturrilha (indireta).',srr:'3 × 10–15 com 1–2 de sobra: máquina segura, dá pra chegar perto do limite.',dica:'A versão sentada trabalha o posterior de coxa alongado e rende mais que a deitada. Um posterior forte equilibra as forças sobre o joelho.'},nm:S+'Cadeira flexora (sentada)',sets:3,reps:'10–15',rir:'1–2',rest:'75 s',an:'Seated_Leg_Curl',ap:'Cadeira flexora. Rolo logo acima do calcanhar, joelho alinhado ao eixo.',st:['Sente com a coluna apoiada e trave as coxas.','Dobre os joelhos levando os calcanhares pra baixo e pra trás.','Segure 1 s; volte devagar até quase esticar.'],er:'voltar rápido; levantar o quadril do banco.',alt:'Stiff com halteres.'},
+    {id:'d3e2',pq:{pra:'Trabalha glúteo e posterior de coxa com o joelho praticamente parado, e ainda fortalece a musculatura que mantém a coluna ereta.',mus:'Posterior de coxa e glúteo máximo (direta, principais); eretores da coluna (estabilização).',srr:'3 × 10–12 com 2 de sobra: técnica vem antes da carga; fique longe da falha.',dica:'O movimento é de quadril, não de joelho — por isso ele fortalece a parte de trás da coxa sem pressionar o joelho. Coluna reta do início ao fim.'},nm:S+'Stiff (levantamento romeno)',bd:'Glúteo',sets:3,reps:'10–12',rir:'2',rest:'90 s',an:'Romanian_Deadlift',ap:'Barra ou dois halteres. Carga moderada.',st:['Em pé, joelhos levemente dobrados e fixos nesse ângulo.','Empurre o quadril pra trás, descendo o peso rente às pernas, coluna reta.','Desça até sentir o posterior alongar (meio da canela).','Suba apertando o glúteo, sem jogar o tronco pra trás.'],er:'arredondar a lombar; dobrar mais os joelhos (vira agachamento); afastar o peso do corpo.',alt:'Cadeira flexora ou ponte de glúteo.'},
+    {id:'d3e3',pq:{pra:'A parte interna da coxa é uma das regiões de flacidez que você quer melhorar; aqui ela é trabalhada direto.',mus:'Adutores (direta, principal) — a parte interna da coxa.',srr:'2 × 15–20: isolamento com repetição alta.',dica:'A fase de abrir devagar, com a coxa alongando, é a que mais estimula o músculo. Não tenha pressa nela.'},nm:S+'Cadeira adutora',sets:2,reps:'15–20',rir:'1',rest:'60 s',an:'Thigh_Adductor',ap:'Cadeira adutora. Abertura inicial confortável, sem forçar a virilha.',st:['Sente com a coluna apoiada, almofadas por dentro dos joelhos.','Feche as pernas até as almofadas se encontrarem; segure 1 s.','Abra devagar até sentir a parte interna da coxa alongar.'],er:'abrir demais logo de início; soltar o peso.',alt:'Agachamento sumô com halter.'},
+    {id:'d3e4',pq:{pra:'Volume extra de glúteo, uma perna por vez, sem carga no joelho.',mus:'Glúteo máximo (direta, principal); posterior de coxa (indireta).',srr:'2 × 12–15 por perna.',dica:'A amplitude é pequena mesmo. Se a lombar arquear, a perna subiu além do que o glúteo consegue levar.'},nm:'Coice de glúteo no cabo',bd:'Glúteo',sets:2,reps:'12–15 cada',rir:'1',rest:'45 s',an:'One-Legged_Cable_Kickback',ap:'Polia baixa + tornozeleira. Mãos apoiadas na máquina.',st:['Tronco levemente inclinado, abdômen firme.','Leve a perna pra trás com o joelho quase esticado, apertando o glúteo.','Segure 1 s; volte sem encostar o pé no chão.'],er:'arquear a lombar; chutar com impulso.',alt:'Coice de glúteo em quatro apoios.'},
+    {id:'d3e5',pq:{pra:'Segunda dose de quadríceps na semana, leve. O joelho responde melhor a estímulo frequente e moderado do que a um treino pesado isolado.',mus:'Quadríceps (direta, isolado), uma perna por vez — corrige diferença de força entre os lados.',srr:'2 × 15–20 leves por perna, com pausa em cima: reforço, não esforço máximo.',dica:'Uma perna por vez mostra qual lado está mais fraco; iguale as duas antes de pensar em subir carga.'},nm:'Cadeira extensora unilateral',bd:'Quadríceps',sets:2,reps:'15–20 cada',rir:'2',rest:'60 s',an:'Single-Leg_Leg_Extension',ap:'Cadeira extensora, uma perna por vez, carga leve.',st:['Mesma regulagem da extensora normal.','Estenda uma perna até quase esticar; segure 2 s.','Desça em 3 s. Faça todas as reps de um lado e troque.','Comece pela perna mais fraca e repita o mesmo número na outra.'],er:'compensar girando o quadril; pressa na descida.',alt:'Extensão de joelho com caneleira, sentada.'},
+    {id:'d3e6',pq:{pra:'Tronco firme sustenta a postura em pé e sentada e protege a lombar nos outros exercícios.',mus:'Reto abdominal, transverso e oblíquos (direta, isométrica); glúteo e ombros (estabilização).',srr:'3 séries de 20–40 s: pare quando a forma quebrar.',dica:'Tronco firme é a base da postura em pé. Quando a forma quebrar, a série acabou — mesmo antes do tempo.'},nm:'Prancha',sets:3,reps:'20–40 s',rir:'—',rest:'45 s',an:'Plank',ap:'Colchonete. Antebraços no chão.',st:['Cotovelos embaixo dos ombros, corpo em linha reta.','Aperte glúteo e abdômen, como se fosse levar um soco na barriga.','Respire normalmente e segure o tempo da série.'],er:'quadril caído ou empinado; prender a respiração.',alt:'Prancha com os joelhos apoiados.'}
+   ]},
+   {id:'dia4',name:'Ombros + Peito + Braço',sub:'(abrir os ombros)',ex:[
+    {id:'d4e1',pq:{pra:'Abre o treino porque é o exercício mais direto para o seu objetivo de abrir os ombros: puxa pra trás e gira pra fora no mesmo gesto.',mus:'Deltoide posterior, trapézio médio/inferior e rotadores externos do ombro (direta).',srr:'3 × 15 leves, com pausa de 1 s: qualidade do movimento acima da carga.',dica:'É exercício de qualidade, não de carga: o que abre o ombro é o giro das mãos pra trás no fim, com as escápulas juntas.'},nm:'Face pull',bd:'Postura',sets:3,reps:'15',rir:'1–2',rest:'60 s',an:'Face_Pull',ap:'Polia na altura dos olhos + corda. Carga leve.',st:['Segure a corda com os polegares apontando pra trás.','Puxe em direção à testa, cotovelos altos e abertos.','Termine girando as mãos pra trás (posição de "duplo bíceps"); segure 1 s.','Volte devagar, sem deixar os ombros irem pra frente.'],er:'peso demais (vira remada); encolher os ombros; jogar o tronco pra trás.',alt:'Elástico preso na altura do rosto, mesmo movimento.'},
+    {id:'d4e2',pq:{pra:'Fortalece peito e frente do ombro e trabalha o tríceps de carona. Feito com amplitude completa, alonga o peitoral em vez de encurtá-lo.',mus:'Peitoral, porção superior (direta, principal); deltoide anterior e tríceps (direta, parcial).',srr:'3 × 10–12 com 2 de sobra. Note que há mais exercícios de puxar do que de empurrar na semana, de propósito, por causa da postura.',dica:'Descer bem os halteres com as escápulas juntas alonga o peitoral sob carga — isso ajuda a abrir o peito, em vez de fechá-lo.'},nm:S+'Supino inclinado com halteres',sets:3,reps:'10–12',rir:'2',rest:'90 s',an:'Incline_Dumbbell_Press',ap:'Banco inclinado a 30–45° + 2 halteres.',st:['Escápulas juntas e apoiadas no banco, peito alto.','Desça os halteres até a linha do peito, cotovelos a ~45° do corpo.','Empurre pra cima sem bater os halteres.'],er:'ombros rolando pra frente; cotovelos abertos a 90°; arquear demais a lombar.',alt:'Flexão de braço com as mãos apoiadas num banco.'},
+    {id:'d4e3',pq:{pra:'Dá forma e largura ao ombro, o que melhora a linha da postura e o contorno do braço.',mus:'Deltoide lateral (direta, principal); trapézio superior (indireta).',srr:'3 × 12–15: músculo pequeno, carga leve e repetição alta.',dica:'Ombro mais largo faz o braço parecer mais firme e melhora a linha da postura. Conduza o movimento pelo cotovelo, não pela mão.'},nm:'Elevação lateral',sets:3,reps:'12–15',rir:'1',rest:'60 s',an:'Side_Lateral_Raise',ap:'2 halteres leves.',st:['Em pé, leve inclinação do tronco à frente, cotovelos levemente dobrados.','Suba os braços pelos lados até a altura dos ombros.','Desça em 3 s.'],er:'encolher os ombros; usar impulso; subir acima do ombro.',alt:'Um braço por vez, segurando num apoio.'},
+    {id:'d4e4',pq:{pra:'Segunda remada da semana: mais trabalho para os músculos entre as escápulas, os que mantêm os ombros pra trás.',mus:'Dorsal, romboides e trapézio médio/inferior (direta); bíceps (indireta).',srr:'3 × 10–12 com pausa de 1 s juntando as escápulas.',dica:'O peito apoiado tira a lombar da jogada e deixa você concentrar em juntar as escápulas — o gesto oposto ao de ficar curvada.'},nm:'Remada alta na máquina (articulada)',bd:'Postura',sets:3,reps:'10–12',rir:'1–2',rest:'75 s',an:'Leverage_High_Row',ap:'Máquina de remada articulada, peito apoiado.',st:['Peito apoiado no encosto, braços esticados.','Puxe os pegadores levando os cotovelos pra trás e pra baixo.','Junte as escápulas 1 s; volte devagar.'],er:'descolar o peito do apoio; encolher os ombros.',alt:'Remada com peito apoiado no banco inclinado, com halteres.'},
+    {id:'d4e5',pq:{pra:'Trabalha a cabeça longa do tríceps, a maior, na posição alongada — a que mais responde. É o exercício mais importante do plano para a parte de trás do braço.',mus:'Tríceps, cabeça longa (direta, principal) — a parte de trás do braço, a que mais aparece quando o braço balança.',srr:'3 × 10–15 perto do limite: isolamento seguro.',dica:'Braço acima da cabeça treina o tríceps alongado, posição em que ele cresce mais. Trave as costelas pra baixo pra não arquear a lombar.'},nm:S+'Tríceps francês no cabo (acima da cabeça)',bd:'Braço',sets:3,reps:'10–15',rir:'1',rest:'60 s',an:'Cable_Rope_Overhead_Triceps_Extension',ap:'Polia + corda, de costas pra máquina, um pé à frente.',st:['Corda atrás da cabeça, cotovelos apontando pra frente e pra cima.','Estenda os cotovelos até os braços ficarem retos.','Volte devagar até sentir o tríceps alongar atrás do braço.'],er:'abrir os cotovelos; arquear a lombar; mexer o ombro.',alt:'Tríceps francês com um halter, sentada.'},
+    {id:'d4e6',pq:{pra:'Completa o braço pela lateral e fortalece o antebraço, o que ajuda a segurar carga nos exercícios de costas.',mus:'Braquial e braquiorradial (direta, principal); bíceps (direta, parcial).',srr:'2 × 12–15.',dica:'A pegada neutra é a mais gentil com o punho e trabalha o músculo que fica por baixo do bíceps, dando firmeza ao braço visto de lado.'},nm:'Rosca martelo no cabo (corda)',bd:'Braço',sets:2,reps:'12–15',rir:'1',rest:'60 s',an:'Cable_Hammer_Curls_-_Rope_Attachment',ap:'Polia baixa + corda, palmas frente a frente.',st:['Cotovelos colados ao corpo, polegares pra cima.','Suba a corda até a altura dos ombros.','Desça devagar até esticar os braços.'],er:'balançar o tronco; cotovelo saindo do corpo.',alt:'Rosca martelo com halteres.'}
+   ]},
+   {id:'dia5',name:'Corpo inteiro',sub:'(coxa + braço)',ex:[
+    {id:'d5e1',pq:{pra:'Terceira dose de quadríceps da semana, agora num agachamento: ensina o joelho a trabalhar alinhado no gesto de sentar e levantar.',mus:'Quadríceps e glúteo (direta, principais); adutores e core (estabilização).',srr:'3 × 10–12 com 2 de sobra: profundidade segura marcada pelo banco.',dica:'O banco marca uma profundidade segura e igual em toda repetição. Quando o joelho estiver confortável, use um banco mais baixo antes de aumentar o peso.'},nm:'Agachamento goblet até o banco',bd:'Quadríceps',sets:3,reps:'10–12',rir:'2',rest:'90 s',an:'Goblet_Squat',ap:'1 halter ou kettlebell junto ao peito + banco ou caixa atrás (altura do joelho ou um pouco acima).',st:['Halter junto ao peito, pés na largura dos ombros, pontas levemente pra fora.','Leve o quadril pra trás e desça devagar até encostar de leve no banco.','Suba empurrando o chão pelo pé inteiro, joelhos na linha dos pés.'],er:'joelhos caindo pra dentro; desabar no banco; tirar o calcanhar do chão.',alt:'Leg press.'},
+    {id:'d5e2',pq:{pra:'Fecha o volume semanal do quadríceps. Coxa forte é o que tira carga do joelho — por isso ele aparece três vezes na semana.',mus:'Quadríceps (direta, isolado) — inclusive o vasto medial, que estabiliza a patela.',srr:'3 × 12–15, pausa de 1 s em cima.',dica:'Segurar 1 s em cima e descer em 3 s rende mais do que aumentar o peso. Dor leve (até 3 de 10) que passa logo é aceitável; acima disso, reduza a amplitude.'},nm:'Cadeira extensora',bd:'Quadríceps',sets:3,reps:'12–15',rir:'1–2',rest:'75 s',an:'Leg_Extensions',ap:'Cadeira extensora. Eixo da máquina alinhado ao joelho, rolo logo acima do tornozelo.',st:['Ajuste o encosto para o joelho ficar alinhado ao eixo da máquina.','Estenda os joelhos até quase esticar e segure 1 s apertando a coxa.','Desça devagar, em 3 s.','Se doer no fim da descida, encurte a amplitude (trabalhe só a metade de cima).'],er:'subir com tranco; soltar o peso na descida; carga que provoca dor.',alt:'Extensão de joelho sentada com caneleira ou elástico.'},
+    {id:'d5e3',pq:{pra:'Segunda dose pesada de glúteo, para firmar quadril e parte de trás da coxa.',mus:'Glúteo máximo (direta, principal); posterior de coxa (direta, parcial); quadríceps (indireta).',srr:'3 × 12–15: repetição um pouco mais alta que no Dia 1, para variar o estímulo.',dica:'Canelas na vertical no topo e força pelo calcanhar: é o que mantém o trabalho no glúteo e tira carga do joelho.'},nm:'Elevação pélvica (hip thrust)',bd:'Glúteo',sets:3,reps:'12–15',rir:'1',rest:'75 s',an:'Barbell_Hip_Thrust',ap:'Banco + barra com protetor (ou máquina de elevação pélvica). Costas apoiadas na borda do banco.',st:['Apoie as escápulas no banco, barra sobre o quadril, pés na largura do quadril.','Suba o quadril até alinhar joelho, quadril e ombro.','Aperte o glúteo 1 s em cima, queixo levemente pra baixo.','Desça controlado sem encostar no chão.'],er:'arquear a lombar no topo; empurrar pela ponta do pé.',alt:'Ponte de glúteo no chão com halter no quadril.'},
+    {id:'d5e4',pq:{pra:'Mais um exercício de puxar para equilibrar a postura, com o bíceps trabalhando junto.',mus:'Dorsal (direta, principal); bíceps e braquial (direta, parcial); trapézio inferior (indireta).',srr:'3 × 10–12.',dica:'A pegada neutra é a mais confortável para ombro e punho e ainda divide o trabalho com o bíceps — ajuda o braço sem gastar mais tempo.'},nm:'Puxada com pegada neutra (triângulo)',bd:'Postura',sets:3,reps:'10–12',rir:'1–2',rest:'75 s',an:'Close-Grip_Front_Lat_Pulldown',ap:'Máquina de puxada + puxador triângulo (palmas frente a frente).',st:['Sente, trave as coxas, tronco levemente inclinado pra trás.','Puxe o triângulo até a parte alta do peito.','Peito aberto, cotovelos descendo junto ao corpo; segure 1 s.','Volte devagar até esticar.'],er:'curvar as costas; puxar com tranco.',alt:'Remada com 2 halteres.'},
+    {id:'d5e5',pq:{pra:'Terceira dose de tríceps na semana: é a frequência que faz a parte de trás do braço ganhar firmeza.',mus:'Tríceps (direta, as três cabeças).',srr:'3 × 12–15 perto do limite.',dica:'Com a barra dá pra usar um pouco mais de carga que na corda. Mantenha a descida completa e a subida em 2–3 s.'},nm:'Tríceps na polia com barra',bd:'Braço',sets:3,reps:'12–15',rir:'1',rest:'60 s',an:'Triceps_Pushdown',ap:'Polia alta + barra reta ou em V.',st:['Cotovelos colados ao corpo, punhos firmes.','Empurre a barra até estender totalmente os cotovelos; segure 1 s.','Volte devagar até o antebraço passar da horizontal.'],er:'cotovelos abrindo; ombros subindo; tronco balançando.',alt:'Tríceps coice com halter.'},
+    {id:'d5e6',pq:{pra:'Bíceps na posição alongada, com o ombro aberto — braço e postura no mesmo exercício.',mus:'Bíceps, com ênfase na cabeça longa (direta, principal); braquial (direta, parcial).',srr:'2 × 10–15 com descida lenta.',dica:'O braço atrás do corpo alonga o bíceps e ainda abre a frente do ombro. Carga menor que na rosca em pé é o esperado.'},nm:S+'Rosca inclinada com halteres',bd:'Braço',sets:2,reps:'10–15',rir:'1',rest:'60 s',an:'Incline_Dumbbell_Curl',ap:'Banco inclinado a ~60° + 2 halteres.',st:['Deite no banco inclinado, braços soltos pra baixo, palmas pra frente.','Suba os halteres sem levar os cotovelos pra frente.','Desça em 3 s até esticar totalmente.'],er:'cotovelos avançando; ombros rolando pra frente; meia amplitude.',alt:'Rosca direta com halteres em pé.'}
+   ]}
+  ];
+  var DAYSDB={
+   dia1:[
+    {id:'d1b1',pq:{pra:'Substitui o leg press quando não há máquina: fortalece quadríceps e glúteo com profundidade marcada pelo banco, segura para o joelho.',mus:'Quadríceps e glúteo (direta, principais); adutores e core (estabilização).',srr:'3 × 10–12 com 2 de sobra: mesmo papel do leg press, com carga moderada.',dica:'O banco marca uma profundidade segura e igual em toda repetição. Quando o joelho estiver confortável, use um banco mais baixo antes de aumentar o peso.'},nm:'Agachamento goblet até o banco',bd:'Quadríceps',sets:3,reps:'10–12',rir:'2',rest:'90 s',an:'Goblet_Squat',ap:'1 halter ou kettlebell junto ao peito + banco ou caixa atrás (altura do joelho ou um pouco acima).',st:['Halter junto ao peito, pés na largura dos ombros, pontas levemente pra fora.','Leve o quadril pra trás e desça devagar até encostar de leve no banco.','Suba empurrando o chão pelo pé inteiro, joelhos na linha dos pés.'],er:'joelhos caindo pra dentro; desabar no banco; tirar o calcanhar do chão.',alt:'Leg press.'},
+    {id:'d1b2',pq:{pra:'Treina a coxa no mesmo gesto de subir e descer escada — a situação em que o joelho mais reclama no dia a dia.',mus:'Quadríceps e glúteo (direta, principais); glúteo médio (estabilização).',srr:'3 × 10–12 por perna: uma perna por vez dá estímulo suficiente com pouco peso.',dica:'A descida lenta é a parte que mais fortalece o joelho. Comece num degrau baixo e só aumente a altura quando não houver dor.'},nm:'Subida no step baixo (step-up)',bd:'Quadríceps',sets:3,reps:'10–12 cada',rir:'2',rest:'75 s',an:'Dumbbell_Step_Ups',ap:'Step ou degrau baixo (15–20 cm) + 2 halteres leves (ou sem peso no começo).',st:['Um pé inteiro em cima do step.','Suba empurrando com a perna de cima, sem dar impulso com a de baixo.','Desça devagar, em 3 s, controlando com a mesma perna.','Faça todas as reps de um lado e troque.'],er:'joelho caindo pra dentro; impulso com o pé de baixo; step alto demais.',alt:'Agachamento goblet até o banco.'},
+    {id:'d1b3',pq:{pra:'Versão sem máquina da elevação pélvica: glúteo forte estabiliza o quadril e protege o joelho.',mus:'Glúteo máximo (direta, principal); posterior de coxa (direta, parcial).',srr:'3 × 12–15: com halter leve, a repetição mais alta compensa a carga menor.',dica:'Calcanhares perto do quadril deixam o trabalho no glúteo; se a parte de trás da coxa der cãibra, aproxime mais os pés.'},nm:'Ponte de glúteo com halter',bd:'Glúteo',sets:3,reps:'12–15',rir:'1',rest:'75 s',an:'Butt_Lift_Bridge',ap:'Colchonete + 1 halter apoiado no quadril.',st:['Deitada de costas, joelhos dobrados, pés na largura do quadril.','Suba o quadril até alinhar joelho, quadril e ombro.','Aperte o glúteo 2 s; desça controlado.'],er:'arquear a lombar; empurrar pela ponta do pé.',alt:'Sem peso, com pausa de 3 s em cima.'},
+    {id:'d1b4',pq:{pra:'Completa o glúteo sem máquina e ensina a manter a bacia estável.',mus:'Glúteo máximo (direta, principal); glúteo médio e core (estabilização).',srr:'2 × 15 por perna: finalizador leve.',dica:'Abdômen firme e coluna parada: quem sobe a perna é o glúteo, não a lombar.'},nm:'Coice de glúteo em quatro apoios',sets:2,reps:'12–15 cada',rir:'1',rest:'45 s',an:'Glute_Kickback',ap:'Colchonete. Caneleira opcional.',st:['Mãos embaixo dos ombros, joelhos embaixo do quadril.','Leve uma perna pra trás e pra cima, joelho dobrado a 90°, sola do pé pro teto.','Aperte o glúteo 1 s; volte sem encostar o joelho. Troque de lado.'],er:'arquear a lombar; girar o quadril.',alt:'Em pé, apoiada num banco.'},
+    {id:'d1b5',pq:{pra:'Dose de postura em dia de perna, sem cabo: abre o ombro e fortalece a parte de trás.',mus:'Deltoide posterior (direta, principal); romboides e trapézio médio (direta).',srr:'2 × 15 leves: frequência alta, volume baixo.',dica:'Halteres realmente leves. Polegares apontando pra fora na subida ajudam a girar o ombro pra trás.'},nm:'Crucifixo inverso com halteres',bd:'Postura',sets:2,reps:'15',rir:'1–2',rest:'60 s',an:'Reverse_Flyes',ap:'2 halteres leves, tronco inclinado à frente (ou peito apoiado no banco inclinado).',st:['Tronco inclinado, coluna reta, braços pendurados.','Abra os braços pros lados até a linha dos ombros.','Junte as escápulas 1 s; desça devagar.'],er:'subir o tronco junto; encolher os ombros; peso demais.',alt:'Peito apoiado no banco inclinado.'},
+    {id:'d1b6',pq:{pra:'Panturrilha forte absorve impacto e alivia o joelho ao caminhar.',mus:'Gastrocnêmio e sóleo (direta).',srr:'2 × 12–15 com pausas.',dica:'Pausa embaixo e em cima. Quando ficar fácil, passe para uma perna por vez.'},nm:'Panturrilha em pé com halteres',sets:2,reps:'12–15',rir:'1',rest:'60 s',an:'Standing_Dumbbell_Calf_Raise',ap:'2 halteres + um degrau (opcional).',st:['Ponta dos pés no degrau, halteres ao lado do corpo.','Desça os calcanhares até alongar; segure 1 s.','Suba o mais alto possível; segure 1 s.'],er:'quicar; dobrar os joelhos.',alt:'Uma perna por vez, sem peso.'}
+   ],
+   dia2:[
+    {id:'d2b1',pq:{pra:'Principal exercício de costas sem cabo: fortalece quem puxa o ombro pra trás, um lado por vez.',mus:'Dorsal, romboides e trapézio médio (direta); bíceps (indireta).',srr:'3 × 10–12 por lado.',dica:'Puxe o cotovelo pro quadril, não pro teto. Deixe a escápula abrir embaixo e fechar em cima.'},nm:'Remada unilateral (serrote)',bd:'Postura',sets:3,reps:'10–12 cada',rir:'1–2',rest:'75 s',an:'One-Arm_Dumbbell_Row',ap:'1 halter + banco (uma mão e um joelho apoiados).',st:['Tronco paralelo ao chão, coluna reta.','Puxe o halter em direção ao quadril, cotovelo rente ao corpo.','Junte a escápula 1 s; desça até esticar o braço.'],er:'girar o tronco; encolher o ombro; puxar com tranco.',alt:'Em pé, mão livre apoiada na coxa.'},
+    {id:'d2b2',pq:{pra:'Substitui a puxada: trabalha as costas e, de quebra, alonga o peito e a parte alta da coluna.',mus:'Dorsal (direta, principal); peitoral e tríceps cabeça longa (direta, parcial); serrátil (indireta).',srr:'3 × 10–12: carga moderada, amplitude grande.',dica:'Além de treinar as costas, o pullover alonga o peito e mobiliza a coluna torácica — ajuda a desfazer a postura fechada.'},nm:S+'Pullover com halter',sets:3,reps:'10–12',rir:'1–2',rest:'75 s',an:'Straight-Arm_Dumbbell_Pullover',ap:'Banco + 1 halter segurado com as duas mãos.',st:['Deitada no banco, halter acima do peito, cotovelos levemente dobrados.','Desça o halter atrás da cabeça até sentir alongar as laterais das costas e o peito.','Volte até a linha do peito.'],er:'dobrar demais os cotovelos; arquear muito a lombar.',alt:'Remada com 2 halteres.'},
+    {id:'d2b3',pq:{pra:'Parte de trás do ombro, a que mantém o ombro aberto.',mus:'Deltoide posterior (direta, principal); romboides e trapézio médio (direta).',srr:'3 × 12–15 leves.',dica:'Halteres realmente leves. Polegares apontando pra fora na subida ajudam a girar o ombro pra trás.'},nm:'Crucifixo inverso com halteres',bd:'Postura',sets:3,reps:'12–15',rir:'1',rest:'60 s',an:'Reverse_Flyes',ap:'2 halteres leves, tronco inclinado à frente (ou peito apoiado no banco inclinado).',st:['Tronco inclinado, coluna reta, braços pendurados.','Abra os braços pros lados até a linha dos ombros.','Junte as escápulas 1 s; desça devagar.'],er:'subir o tronco junto; encolher os ombros; peso demais.',alt:'Peito apoiado no banco inclinado.'},
+    {id:'d2b4',pq:{pra:'Tríceps direto com halter: ganha músculo na parte de trás do braço, onde a flacidez aparece.',mus:'Tríceps (direta, as três cabeças, com pico de contração no fim).',srr:'3 × 12–15 perto do limite.',dica:'O cotovelo fica mais alto que as costas e não se move. A pausa de 1 s com o braço reto é o exercício.'},nm:'Tríceps coice com halter',bd:'Braço',sets:3,reps:'12–15',rir:'1',rest:'60 s',an:'Tricep_Dumbbell_Kickback',ap:'1 ou 2 halteres leves, tronco inclinado.',st:['Tronco inclinado, cotovelo alto e colado ao corpo.','Estenda o cotovelo até o braço ficar reto; segure 1 s.','Volte devagar a 90°.'],er:'balançar o braço; baixar o cotovelo.',alt:'Tríceps francês com um halter.'},
+    {id:'d2b5',pq:{pra:'Bíceps direto, para dar forma ao braço pela frente.',mus:'Bíceps (direta, principal); braquial (direta, parcial).',srr:'3 × 12–15.',dica:'Peito aberto e descida lenta. Se precisar balançar, o halter está pesado.'},nm:'Rosca direta com halteres',bd:'Braço',sets:3,reps:'12–15',rir:'1',rest:'60 s',an:'Dumbbell_Bicep_Curl',ap:'2 halteres.',st:['Em pé, ombros pra trás, palmas pra frente.','Suba os halteres sem mover os cotovelos.','Desça em 3 s até esticar.'],er:'balançar o tronco; cotovelos pra frente.',alt:'Alternada, um braço por vez.'},
+    {id:'d2b6',pq:{pra:'Fortalece os rotadores externos, que giram o ombro pra fora e pra trás.',mus:'Infraespinal e redondo menor — rotadores externos do ombro (direta).',srr:'2 × 15 bem leves por lado.',dica:'Halter de 1 a 3 kg já basta. É o exercício mais específico do plano para "abrir os ombros".'},nm:'Rotação externa deitada de lado',bd:'Postura',sets:2,reps:'12–15 cada',rir:'2',rest:'45 s',an:'External_Rotation',ap:'Colchonete ou banco + 1 halter bem leve (1–3 kg).',st:['Deitada de lado, cotovelo de cima dobrado a 90° e apoiado na cintura.','Gire o antebraço pra cima sem descolar o cotovelo.','Segure 1 s; desça em 3 s. Troque de lado.'],er:'peso demais; descolar o cotovelo.',alt:'Com elástico, em pé.'}
+   ],
+   dia3:[
+    {id:'d3b1',pq:{pra:'Glúteo e posterior de coxa com o joelho quase parado; também fortalece quem mantém a coluna ereta.',mus:'Posterior de coxa e glúteo máximo (direta, principais); eretores da coluna (estabilização).',srr:'3 × 10–12 com 2 de sobra.',dica:'Movimento de quadril, não de joelho: fortalece a parte de trás da coxa sem pressionar a articulação.'},nm:S+'Stiff com halteres',bd:'Glúteo',sets:3,reps:'10–12',rir:'2',rest:'90 s',an:'Stiff-Legged_Dumbbell_Deadlift',ap:'2 halteres.',st:['Joelhos levemente dobrados e fixos.','Quadril pra trás, halteres descendo rente às pernas, coluna reta.','Desça até alongar o posterior; suba apertando o glúteo.'],er:'arredondar a lombar; afastar os halteres do corpo.',alt:'Ponte de glúteo unilateral.'},
+    {id:'d3b2',pq:{pra:'Glúteo forte sem precisar de carga, treinando a bacia a ficar nivelada.',mus:'Glúteo máximo e médio (direta); posterior de coxa (direta, parcial); core (estabilização).',srr:'3 × 10–12 por perna.',dica:'Uma perna por vez dobra o estímulo sem precisar de carga e treina o quadril a ficar nivelado, o que protege o joelho.'},nm:'Ponte de glúteo unilateral',bd:'Glúteo',sets:3,reps:'10–12 cada',rir:'1',rest:'60 s',an:'Single_Leg_Glute_Bridge',ap:'Colchonete. Peso do corpo.',st:['Deitada de costas, um pé no chão e a outra perna estendida ou dobrada no ar.','Suba o quadril sem deixar a bacia girar.','Aperte 1 s; desça devagar. Troque de lado.'],er:'bacia caindo de um lado; lombar arqueada.',alt:'Ponte com os dois pés e pausa longa em cima.'},
+    {id:'d3b3',pq:{pra:'Dose leve de quadríceps no meio da semana, na variação de afundo mais gentil com o joelho.',mus:'Quadríceps e glúteo (direta, principais); adutores (indireta).',srr:'2 × 10 por perna, longe da falha.',dica:'O passo pra trás carrega menos o joelho que o passo pra frente. Desça só até onde não dói e aumente aos poucos.'},nm:'Afundo para trás',bd:'Quadríceps',sets:2,reps:'8–10 cada',rir:'2',rest:'75 s',an:'Dumbbell_Rear_Lunge',ap:'2 halteres leves (ou sem peso).',st:['Em pé, dê um passo pra trás e desça o joelho de trás em direção ao chão.','Tronco levemente inclinado à frente, peso no calcanhar da perna da frente.','Suba empurrando com a perna da frente. Faça um lado e depois o outro.'],er:'joelho da frente caindo pra dentro; passo curto; descer com tranco.',alt:'Subida no step baixo.'},
+    {id:'d3b4',pq:{pra:'Finaliza o glúteo sem equipamento.',mus:'Glúteo máximo (direta, principal); glúteo médio e core (estabilização).',srr:'2 × 15 por perna.',dica:'Abdômen firme e coluna parada: quem sobe a perna é o glúteo, não a lombar.'},nm:'Coice de glúteo em quatro apoios',sets:2,reps:'12–15 cada',rir:'1',rest:'45 s',an:'Glute_Kickback',ap:'Colchonete. Caneleira opcional.',st:['Mãos embaixo dos ombros, joelhos embaixo do quadril.','Leve uma perna pra trás e pra cima, joelho dobrado a 90°, sola do pé pro teto.','Aperte o glúteo 1 s; volte sem encostar o joelho. Troque de lado.'],er:'arquear a lombar; girar o quadril.',alt:'Em pé, apoiada num banco.'},
+    {id:'d3b5',pq:{pra:'Ensina o abdômen a estabilizar a coluna enquanto braços e pernas se movem.',mus:'Transverso do abdômen e reto abdominal (direta); flexores do quadril (indireta).',srr:'2 × 10 por lado, devagar.',dica:'A lombar colada no chão é a régua: se ela descolar, encurte o movimento.'},nm:'Dead bug',sets:2,reps:'8–10 cada',rir:'—',rest:'45 s',an:'Dead_Bug',ap:'Colchonete.',st:['Deitada de costas, braços pro teto, quadris e joelhos a 90°.','Estenda um braço e a perna oposta sem deixar a lombar descolar do chão.','Volte e troque de lado.'],er:'lombar arqueando; pressa.',alt:'Só as pernas, mantendo os braços parados.'},
+    {id:'d3b6',pq:{pra:'Tronco firme sustenta a postura.',mus:'Reto abdominal, transverso e oblíquos (direta, isométrica); glúteo e ombros (estabilização).',srr:'3 séries de 20–40 s.',dica:'Tronco firme é a base da postura em pé. Quando a forma quebrar, a série acabou — mesmo antes do tempo.'},nm:'Prancha',sets:3,reps:'20–40 s',rir:'—',rest:'45 s',an:'Plank',ap:'Colchonete. Antebraços no chão.',st:['Cotovelos embaixo dos ombros, corpo em linha reta.','Aperte glúteo e abdômen, como se fosse levar um soco na barriga.','Respire normalmente e segure o tempo da série.'],er:'quadril caído ou empinado; prender a respiração.',alt:'Prancha com os joelhos apoiados.'}
+   ],
+   dia4:[
+    {id:'d4b1',pq:{pra:'Versão com halteres do face pull: abre o ombro e gira pra fora.',mus:'Deltoide posterior e rotadores externos (direta); trapézio médio/inferior (direta).',srr:'3 × 15 leves.',dica:'Faz, com halteres, o mesmo papel do face pull: abre o ombro e gira pra fora no mesmo gesto.'},nm:'Crucifixo inverso com rotação externa',bd:'Postura',sets:3,reps:'15',rir:'1–2',rest:'60 s',an:'Reverse_Flyes_With_External_Rotation',ap:'2 halteres bem leves, tronco inclinado.',st:['Tronco inclinado, braços pendurados, palmas pra trás.','Abra os braços até a linha dos ombros.','No topo, gire os polegares pra cima/pra trás; segure 1 s.','Desfaça o giro e desça devagar.'],er:'peso demais; perder a coluna reta.',alt:'Crucifixo inverso simples.'},
+    {id:'d4b2',pq:{pra:'Peito, frente do ombro e tríceps; a amplitude completa alonga o peitoral.',mus:'Peitoral, porção superior (direta, principal); deltoide anterior e tríceps (direta, parcial).',srr:'3 × 10–12 com 2 de sobra.',dica:'Descer bem os halteres com as escápulas juntas alonga o peitoral sob carga — isso ajuda a abrir o peito, em vez de fechá-lo.'},nm:S+'Supino inclinado com halteres',sets:3,reps:'10–12',rir:'2',rest:'90 s',an:'Incline_Dumbbell_Press',ap:'Banco inclinado a 30–45° + 2 halteres.',st:['Escápulas juntas e apoiadas no banco, peito alto.','Desça os halteres até a linha do peito, cotovelos a ~45° do corpo.','Empurre pra cima sem bater os halteres.'],er:'ombros rolando pra frente; cotovelos abertos a 90°; arquear demais a lombar.',alt:'Flexão de braço com as mãos apoiadas num banco.'},
+    {id:'d4b3',pq:{pra:'Forma e largura do ombro.',mus:'Deltoide lateral (direta, principal); trapézio superior (indireta).',srr:'3 × 12–15.',dica:'Ombro mais largo faz o braço parecer mais firme e melhora a linha da postura. Conduza o movimento pelo cotovelo, não pela mão.'},nm:'Elevação lateral',sets:3,reps:'12–15',rir:'1',rest:'60 s',an:'Side_Lateral_Raise',ap:'2 halteres leves.',st:['Em pé, leve inclinação do tronco à frente, cotovelos levemente dobrados.','Suba os braços pelos lados até a altura dos ombros.','Desça em 3 s.'],er:'encolher os ombros; usar impulso; subir acima do ombro.',alt:'Um braço por vez, segurando num apoio.'},
+    {id:'d4b4',pq:{pra:'Fortalece os músculos entre as escápulas sem carregar a lombar.',mus:'Romboides, trapézio médio/inferior e dorsal (direta); bíceps (indireta).',srr:'3 × 10–12 com pausa de 1 s.',dica:'Sem lombar no caminho, dá pra focar só em juntar as escápulas — o movimento oposto ao de ficar curvada.'},nm:'Remada com peito apoiado (banco inclinado)',bd:'Postura',sets:3,reps:'10–12',rir:'1–2',rest:'75 s',an:'Dumbbell_Incline_Row',ap:'Banco inclinado a ~30–45° + 2 halteres.',st:['Deite de bruços no banco inclinado, braços pendurados.','Puxe os cotovelos pra trás, juntando as escápulas.','Segure 1 s; desça até esticar.'],er:'levantar o peito do banco; encolher os ombros.',alt:'Remada unilateral (serrote).'},
+    {id:'d4b5',pq:{pra:'Tríceps na posição alongada, a que mais responde, usando só halteres.',mus:'Tríceps, cabeça longa (direta, principal); cabeças lateral e medial (direta, parcial).',srr:'3 × 10–15 perto do limite.',dica:'Braços levemente inclinados pra trás mantêm o tríceps sob tensão o tempo todo e alongam a cabeça longa.'},nm:S+'Tríceps testa com halteres',bd:'Braço',sets:3,reps:'10–15',rir:'1',rest:'60 s',an:'Lying_Dumbbell_Tricep_Extension',ap:'Banco reto + 2 halteres.',st:['Deitada, braços apontando pro teto, levemente inclinados pra trás.','Dobre só os cotovelos, levando os halteres ao lado da cabeça.','Estenda de volta, cotovelos parados.'],er:'abrir os cotovelos; mexer os ombros.',alt:'Tríceps francês com um halter, sentada.'},
+    {id:'d4b6',pq:{pra:'Completa o braço pela lateral e fortalece o antebraço.',mus:'Braquial e braquiorradial (direta, principal); bíceps (direta, parcial).',srr:'2 × 12–15.',dica:'Pegada confortável pro punho e descida lenta.'},nm:'Rosca martelo com halteres',bd:'Braço',sets:2,reps:'12–15',rir:'1',rest:'60 s',an:'Hammer_Curls',ap:'2 halteres, palmas frente a frente.',st:['Polegares pra cima, cotovelos colados ao corpo.','Suba sem girar o punho e sem balançar.','Desça em 3 s até esticar.'],er:'girar o punho; usar impulso.',alt:'Um braço por vez.'}
+   ],
+   dia5:[
+    {id:'d5b1',pq:{pra:'Quadríceps num agachamento com profundidade segura.',mus:'Quadríceps e glúteo (direta, principais); adutores e core (estabilização).',srr:'3 × 10–12 com 2 de sobra.',dica:'O banco marca uma profundidade segura e igual em toda repetição. Quando o joelho estiver confortável, use um banco mais baixo antes de aumentar o peso.'},nm:'Agachamento goblet até o banco',bd:'Quadríceps',sets:3,reps:'10–12',rir:'2',rest:'90 s',an:'Goblet_Squat',ap:'1 halter ou kettlebell junto ao peito + banco ou caixa atrás (altura do joelho ou um pouco acima).',st:['Halter junto ao peito, pés na largura dos ombros, pontas levemente pra fora.','Leve o quadril pra trás e desça devagar até encostar de leve no banco.','Suba empurrando o chão pelo pé inteiro, joelhos na linha dos pés.'],er:'joelhos caindo pra dentro; desabar no banco; tirar o calcanhar do chão.',alt:'Leg press.'},
+    {id:'d5b2',pq:{pra:'Mais trabalho de coxa, uma perna por vez, na variação mais gentil com o joelho.',mus:'Quadríceps e glúteo (direta, principais); adutores (indireta).',srr:'2 × 10 por perna.',dica:'O passo pra trás carrega menos o joelho que o passo pra frente. Desça só até onde não dói e aumente aos poucos.'},nm:'Afundo para trás',bd:'Quadríceps',sets:2,reps:'8–10 cada',rir:'2',rest:'75 s',an:'Dumbbell_Rear_Lunge',ap:'2 halteres leves (ou sem peso).',st:['Em pé, dê um passo pra trás e desça o joelho de trás em direção ao chão.','Tronco levemente inclinado à frente, peso no calcanhar da perna da frente.','Suba empurrando com a perna da frente. Faça um lado e depois o outro.'],er:'joelho da frente caindo pra dentro; passo curto; descer com tranco.',alt:'Subida no step baixo.'},
+    {id:'d5b3',pq:{pra:'Glúteo forte para estabilizar o quadril.',mus:'Glúteo máximo (direta, principal); posterior de coxa (direta, parcial).',srr:'3 × 12–15.',dica:'Calcanhares perto do quadril deixam o trabalho no glúteo; se a parte de trás da coxa der cãibra, aproxime mais os pés.'},nm:'Ponte de glúteo com halter',bd:'Glúteo',sets:3,reps:'12–15',rir:'1',rest:'75 s',an:'Butt_Lift_Bridge',ap:'Colchonete + 1 halter apoiado no quadril.',st:['Deitada de costas, joelhos dobrados, pés na largura do quadril.','Suba o quadril até alinhar joelho, quadril e ombro.','Aperte o glúteo 2 s; desça controlado.'],er:'arquear a lombar; empurrar pela ponta do pé.',alt:'Sem peso, com pausa de 3 s em cima.'},
+    {id:'d5b4',pq:{pra:'Exercício de puxar para equilibrar a postura.',mus:'Dorsal, romboides e trapézio médio (direta); bíceps (indireta); eretores (estabilização).',srr:'3 × 10–12.',dica:'Se a lombar cansar antes das costas, troque pela versão com o peito apoiado.'},nm:'Remada curvada com 2 halteres',bd:'Postura',sets:3,reps:'10–12',rir:'1–2',rest:'75 s',an:'Bent_Over_Two-Dumbbell_Row',ap:'2 halteres.',st:['Tronco inclinado, coluna reta, joelhos levemente dobrados.','Puxe os halteres em direção ao quadril.','Junte as escápulas 1 s; desça controlado.'],er:'arredondar a lombar; subir o tronco a cada rep.',alt:'Remada com peito apoiado no banco inclinado.'},
+    {id:'d5b5',pq:{pra:'Terceira dose de tríceps na semana.',mus:'Tríceps (direta, as três cabeças, com pico de contração no fim).',srr:'3 × 12–15.',dica:'O cotovelo fica mais alto que as costas e não se move. A pausa de 1 s com o braço reto é o exercício.'},nm:'Tríceps coice com halter',bd:'Braço',sets:3,reps:'12–15',rir:'1',rest:'60 s',an:'Tricep_Dumbbell_Kickback',ap:'1 ou 2 halteres leves, tronco inclinado.',st:['Tronco inclinado, cotovelo alto e colado ao corpo.','Estenda o cotovelo até o braço ficar reto; segure 1 s.','Volte devagar a 90°.'],er:'balançar o braço; baixar o cotovelo.',alt:'Tríceps francês com um halter.'},
+    {id:'d5b6',pq:{pra:'Bíceps alongado, com o ombro aberto.',mus:'Bíceps, com ênfase na cabeça longa (direta, principal); braquial (direta, parcial).',srr:'2 × 10–15 com descida lenta.',dica:'O braço atrás do corpo alonga o bíceps e ainda abre a frente do ombro. Carga menor que na rosca em pé é o esperado.'},nm:S+'Rosca inclinada com halteres',bd:'Braço',sets:2,reps:'10–15',rir:'1',rest:'60 s',an:'Incline_Dumbbell_Curl',ap:'Banco inclinado a ~60° + 2 halteres.',st:['Deite no banco inclinado, braços soltos pra baixo, palmas pra frente.','Suba os halteres sem levar os cotovelos pra frente.','Desça em 3 s até esticar totalmente.'],er:'cotovelos avançando; ombros rolando pra frente; meia amplitude.',alt:'Rosca direta com halteres em pé.'}
+   ]
+  };
+  DAYS.forEach(function(d){d.exDB=DAYSDB[d.id]||[];});
+  var byId={}; DAYS.forEach(function(d){d.ex.concat(d.exDB).forEach(function(e){byId[e.id]={dayName:d.name,nm:e.nm,an:e.an,reps:e.reps,bd:e.bd||''};});});
+
+  var KEY='treinoLogMaria';
+  function loadLog(){try{return JSON.parse(localStorage.getItem(KEY))||[];}catch(e){return[];}}
+  function saveLog(a){try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){}}
+  var SKEY='treinoSyncedMaria';
+  function loadSynced(){try{return JSON.parse(localStorage.getItem(SKEY))||[];}catch(e){return[];}}
+  function saveSynced(a){try{localStorage.setItem(SKEY,JSON.stringify(a));}catch(e){}}
+  function isSynced(ts){return loadSynced().indexOf(ts)>=0;}
+  function markSynced(ts){var a=loadSynced();if(a.indexOf(ts)<0){a.push(ts);saveSynced(a);}}
+  function unmarkSynced(ts){saveSynced(loadSynced().filter(function(x){return x!==ts;}));}
+  function stripStar(s){return s.replace(/<[^>]+>/g,'').replace('★','').trim();}
+  function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return c==='&'?'&amp;':c==='<'?'&lt;':'&gt;';});}
+  function parseDate(s){var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((s||'').trim());if(!m)return null;var d=new Date(+m[3],+m[2]-1,+m[1],12,0,0);return isNaN(d.getTime())?null:d;}
+  function fmtDate(d){var p=function(n){return(n<10?'0':'')+n;};return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear();}
+
+  // ---- Sugestão de carga: aprende do histórico logado (dupla progressão) ----
+  function logSorted(){return loadLog().slice().sort(function(a,b){return a.ts-b.ts;});}
+  function repRange(r){var m=String(r||'').match(/(\d+)\s*[–\-]\s*(\d+)/);if(m)return{lo:+m[1],hi:+m[2]};var s=String(r||'').match(/^\s*(\d+)\s*$/);if(s)return{lo:+s[1],hi:+s[1]};return null;}
+  function hasSets(e){return e&&e.sets&&e.sets.some(function(s){return s.reps!=null||s.kg!=null;});}
+  function topSet(sets){var best=null;(sets||[]).forEach(function(s){if(s.reps==null&&s.kg==null)return;if(!best){best=s;return;}var bk=(best.kg==null?-1:best.kg),sk=(s.kg==null?-1:s.kg);if(sk>bk||(sk===bk&&(s.reps||0)>(best.reps||0)))best=s;});return best;}
+  function lastEntryFor(exId){var log=logSorted();for(var i=log.length-1;i>=0;i--){var e=log[i].entries&&log[i].entries[exId];if(hasSets(e))return{entry:e,date:log[i].date};}return null;}
+  var V2SEED=[];
+  // ---- Ponte entre planos (v1/v2/v3 no MESMO origin): liga o mesmo exercício pelo NOME, já que os IDs mudam de plano pra plano ----
+  function normNm(s){s=stripStar(String(s||'')).toLowerCase();try{s=s.normalize('NFD').replace(/[̀-ͯ]/g,'');}catch(e){}return s.replace(/\([^)]*\)/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
+  var OLDLOGS=[];
+  function loadOldLog(k){var a;try{a=JSON.parse(localStorage.getItem(k))||[];}catch(e){a=[];}
+    if(k==='treinoLogV2'&&typeof V2SEED!=='undefined'&&V2SEED.length){var seen={};a.forEach(function(s){seen[s.ts]=1;});a=a.slice();V2SEED.forEach(function(s){if(!seen[s.ts])a.push(s);});} // mescla o seed embutido; a cópia local do celular (mesmo ts) vence
+    return a;}
+  function scanByName(arr,tn){for(var i=arr.length-1;i>=0;i--){var E=arr[i].entries||{};for(var id in E){if(E.hasOwnProperty(id)&&hasSets(E[id])&&normNm(E[id].nm)===tn)return{entry:E[id],date:arr[i].date};}}return null;}
+  function directHit(exId){
+    var tn=normNm((byId[exId]||{}).nm), v3=logSorted();
+    for(var i=v3.length-1;i>=0;i--){var s=v3[i],E=s.entries||{};
+      if(hasSets(E[exId]))return{entry:E[exId],date:s.date,plan:'v3'};
+      if(tn){for(var id in E){if(E.hasOwnProperty(id)&&hasSets(E[id])&&normNm(E[id].nm)===tn)return{entry:E[id],date:s.date,plan:'v3'};}}
+    }
+    if(!tn)return null;
+    for(var p=0;p<OLDLOGS.length;p++){var arr=loadOldLog(OLDLOGS[p].k).slice().sort(function(a,b){return a.ts-b.ts;});var r=scanByName(arr,tn);if(r)return{entry:r.entry,date:r.date,plan:OLDLOGS[p].plan};}
+    return null;
+  }
+  // similar = mesmo movimento (mesmo 'an'); ponte extra p/ a família do martelo (cabo/halter/inclinada/cross-body)
+  var SIMAN={'Leg_Extensions':['Single-Leg_Leg_Extension'],'Single-Leg_Leg_Extension':['Leg_Extensions'],'Triceps_Pushdown':['Triceps_Pushdown_-_Rope_Attachment'],'Triceps_Pushdown_-_Rope_Attachment':['Triceps_Pushdown'],'Hammer_Curls':['Cable_Hammer_Curls_-_Rope_Attachment'],'Cable_Hammer_Curls_-_Rope_Attachment':['Hammer_Curls'],'Barbell_Hip_Thrust':['Butt_Lift_Bridge'],'Butt_Lift_Bridge':['Barbell_Hip_Thrust'],'Reverse_Flyes':['Reverse_Flyes_With_External_Rotation'],'Reverse_Flyes_With_External_Rotation':['Reverse_Flyes']};
+  function similarLast(exId){
+    var an=(byId[exId]||{}).an; if(!an)return null;
+    var ans={}; ans[an]=1; (SIMAN[an]||[]).forEach(function(a){ans[a]=1;});
+    var ids=Object.keys(byId).filter(function(id){return id!==exId&&ans[(byId[id]||{}).an];});
+    var log=logSorted();
+    for(var i=log.length-1;i>=0;i--){for(var j=0;j<ids.length;j++){var e=log[i].entries&&log[i].entries[ids[j]];if(hasSets(e))return{entry:e,date:log[i].date,nm:(byId[ids[j]]||{}).nm||ids[j]};}}
+    return null;
+  }
+  function round05(x){return Math.round(x*2)/2;}
+  function suggestFor(exId){
+    var meta=byId[exId]||{}, rng=repRange(meta.reps);
+    var hit=directHit(exId), sim=false, srcNm=null, plan=(hit&&hit.plan)||'v3';
+    if(!hit){var r=similarLast(exId); if(r){hit={entry:r.entry,date:r.date}; sim=true; plan='v3'; srcNm=stripStar(r.nm);}}
+    if(!hit)return {none:true};
+    var e=hit.entry, unit=(e.unit||'kg'), un=(unit==='placas'?'pl':'kg'), top=topSet(e.sets);
+    if(!top)return {none:true};
+    var bw=(top.kg===0||top.kg==null);
+    var lastStr=(top.reps==null?'–':top.reps)+(bw?' reps':('×'+top.kg+un));
+    var advice, sugKg=null;
+    if(bw){ advice='+1–2 reps'; }
+    else if(rng&&top.reps!=null&&top.reps>=rng.hi){ var step=(unit==='placas')?1:(rng.hi<=10?4:2); sugKg=round05(top.kg+step); advice='subir p/ <b>'+sugKg+un+'</b> ↑'; }
+    else if(rng&&top.reps!=null&&top.reps<rng.lo){ sugKg=top.kg; advice='repetir <b>'+top.kg+un+'</b> (fechar '+rng.lo+')'; }
+    else { sugKg=top.kg; advice='manter <b>'+top.kg+un+'</b>, +reps'; }
+    return {none:false, sim:sim, plan:plan, srcNm:srcNm, lastStr:lastStr, date:hit.date, advice:advice, sugKg:sugKg, unit:unit};
+  }
+  function sugHtml(exId){
+    var s=suggestFor(exId);
+    if(s.none)return '<span class="sug__none">sem histórico ainda — registre hoje pra eu sugerir na próxima</span>';
+    if(s.sim)return '<span class="sug__ref">~ referência: '+s.lastStr+' <i>('+esc(s.srcNm)+', '+s.date+')</i></span> <span class="sug__adv">• comece por aí e ajuste</span>';
+    var tag=(s.plan&&s.plan!=='v3')?(' <span class="sug__plan">'+s.plan+'</span>'):'';
+    return '<span class="sug__last">última'+tag+': '+s.lastStr+' <i>('+s.date+')</i></span> <span class="sug__adv">• '+s.advice+'</span>';
+  }
+  function refreshSuggestions(root){
+    [].slice.call((root||document).querySelectorAll('.ex[data-id]')).forEach(function(ex){
+      var box=ex.querySelector('.ex__sug'); if(box)box.innerHTML=sugHtml(ex.getAttribute('data-id'));
+    });
+  }
+
+  var main=document.getElementById('main'), tabs=document.getElementById('tabs');
+  var activeDay=null, dayMode={};
+  var TABS=[{id:'inicio',lb:'Início'}].concat(DAYS.map(function(d,i){return{id:d.id,lb:'Dia '+(i+1)};})).concat([{id:'prog',lb:'Joelho e postura'},{id:'gloss',lb:'Glossário'},{id:'hist',lb:'Histórico'}]);
+  TABS.forEach(function(t){var b=document.createElement('button');b.className='tab';b.textContent=t.lb;b.dataset.p=t.id;b.addEventListener('click',function(){show(t.id);});tabs.appendChild(b);});
+
+  function chip(k,v){return '<span class="chip"><span class="k">'+k+'</span><span class="v">'+v+'</span></span>';}
+  function badge(b){if(!b)return '';var cls=(b==='Postura'||b==='Quadríceps')?'badge b':'badge';return ' <span class="'+cls+'">'+b+'</span>';}
+
+  function exHtml(e){
+    var meta=chip('Séries × Reps',e.sets+' × '+e.reps)+chip('RIR',e.rir)+chip('Descanso',e.rest);
+    var steps='<ol>'+e.st.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ol>';
+    var alt=e.alt&&e.alt!=='—'?'<p><span class="lbl alt">Sem o aparelho</span>'+e.alt+'</p>':'';
+    var how='<div class="ex__how" hidden><p><span class="lbl">Aparelho</span>'+e.ap+'</p>'+steps+'<p><span class="lbl err">Evite</span>'+e.er+'</p>'+alt+'</div>';
+    var anim='<div class="ex__anim" hidden data-an="'+e.an+'"><div class="anim"><div class="anim__loading">carregando…</div></div><p class="anim__cap">'+(e.cap||'início ⇄ fim do movimento · fonte: free-exercise-db (domínio público)')+'</p></div>';
+    var pqBtn=e.pq?'<button class="ex__toggle" type="button" data-t="pq">Por quê ▸</button>':'';
+    var pq=e.pq?'<div class="ex__pq" hidden><p><span class="lbl why">Por que pra você</span>'+e.pq.pra+'</p><p><span class="lbl mus">Músculos</span>'+e.pq.mus+'</p><p><span class="lbl">Séries × reps</span>'+e.pq.srr+'</p><p><span class="lbl tip">Dica</span>'+e.pq.dica+'</p></div>':'';
+    return '<article class="ex" data-id="'+e.id+'" data-sets="'+e.sets+'">'+
+      '<h4 class="ex__name">'+e.nm+badge(e.bd)+'</h4>'+
+      '<div class="ex__meta">'+meta+'</div>'+
+      '<div class="ex__sug" aria-live="polite"></div>'+
+      '<div class="ex__actions">'+pqBtn+'<button class="ex__toggle" type="button" data-t="how">Como fazer ▾</button><button class="ex__toggle" type="button" data-t="anim">Ver animação ▸</button></div>'+
+      how+anim+pq+'<div class="ex__log" hidden></div></article>';
+  }
+  function dayHtml(d,i){
+    var head='<div class="daybar"><span class="n">Dia '+(i+1)+'</span><h2>'+d.name+(d.sub?' <span class="sub">'+d.sub+'</span>':'')+'</h2></div>';
+    var modes='<div class="modes"><button class="mode is-active" type="button" data-mode="full">Academia completa</button><button class="mode" type="button" data-mode="db">Só halteres</button></div>';
+    var bar='<div class="sessionbar"><button class="btn btn-primary" data-start="'+d.id+'">▶ Iniciar treino</button><span class="sess-note">Registre séries, reps e carga. Deixe em branco o que pulou.</span></div>';
+    return '<section class="panel" data-panel="'+d.id+'" hidden>'+head+modes+bar+'<div class="exwrap">'+d.ex.map(exHtml).join('')+'</div></section>';
+  }
+
+  var inicioHtml='<section class="panel" data-panel="inicio">'+
+    '<div class="golden"><b>Plano de 5 dias, ~40 minutos cada.</b> Três frentes: <b>postura</b> (mais exercícios de puxar do que de empurrar, e um exercício de abrir os ombros em quase todo treino), <b>braços e coxas mais firmes</b> (tríceps e quadríceps 3× por semana) e <b>joelhos protegidos</b> (coxa, glúteo e quadril fortes, sempre em amplitude sem dor). Toque num dia → <b>▶ Iniciar treino</b> → registre → <b>Salvar</b>. Em cada exercício dá pra anotar <b>observações</b>. No <b>Histórico</b> você pode <b>editar</b> um treino salvo e <b>baixar</b> seus dados. Cada dia tem o botão <b>Só halteres</b> pra quando não houver máquinas.</div>'+
+    '<div class="legend"><div class="lg"><h3>Aquecimento (5 min)</h3><p>3–4 min de bicicleta ou caminhada leve + 1 série bem leve do primeiro exercício. Em dia de perna, faça 10 agachamentos sem peso até o banco.</p></div>'+
+    '<div class="lg"><h3>RIR</h3><p>Reps na reserva: quantas você ainda faria antes de falhar. Neste plano quase tudo fica em 1–2. Não precisa ir até a falha.</p></div>'+
+    '<div class="lg"><h3>Progressão</h3><p>Use a mesma carga até fazer o topo da faixa de reps em todas as séries; então suba o mínimo possível (1 placa ou 1–2 kg). O app sugere a carga com base no último treino.</p></div>'+
+    '<div class="lg"><h3>Regra do joelho</h3><p>Dor até 3 de 10 que some em até 24 h é aceitável. Acima disso, reduza a amplitude ou a carga. Detalhes na aba <b>Joelho e postura</b>.</p></div>'+
+    '<div class="lg"><h3>★ e cores</h3><p><span class="star">★</span> = posição alongada. Etiquetas <span class="badge b">Postura</span> e <span class="badge b">Quadríceps</span> marcam as prioridades do plano.</p></div></div>'+
+    '<p class="pick"><b>Escolha o dia de hoje:</b></p><div class="daygrid">'+
+    DAYS.map(function(d,i){return '<button class="daycard" data-go="'+d.id+'"><span class="n">Dia '+(i+1)+'</span><span class="t">'+d.name+(d.sub?' '+d.sub:'')+'</span></button>';}).join('')+
+    '</div></section>';
+
+  var progHtml='<section class="panel prog" data-panel="prog" hidden><h2>Joelho e postura — como progredir</h2>'+
+    '<p>O plano fortalece o que protege o joelho (quadríceps, glúteo e quadril) e o que abre os ombros (meio das costas e rotadores). As regras abaixo valem para todos os dias.</p>'+
+    '<div class="ladder"><h3>Joelho <span class="t">ordem de progressão</span></h3><ol class="steps"><li>Amplitude sem dor</li><li>Descida lenta (3 s)</li><li>Mais reps até o topo da faixa</li><li>Mais amplitude</li><li>Só então mais carga</li></ol></div>'+
+    '<div class="ladder"><h3>Semáforo da dor <span class="t">0 a 10</span></h3><ol class="steps"><li>0–3: pode seguir</li><li>4–5: reduza amplitude ou carga</li><li>6+: pare o exercício</li><li>Piorou no dia seguinte: volte um passo</li></ol></div>'+
+    '<div class="ladder"><h3>Postura <span class="t">no treino e fora dele</span></h3><ol class="steps"><li>Escápulas pra trás e pra baixo antes de puxar</li><li>Pausa de 1 s no fim de cada puxada</li><li>Carga leve em face pull e rotação externa</li><li>Levante e mexa os ombros a cada 30–40 min sentada</li></ol></div>'+
+    '<div class="ladder"><h3>Semana <span class="t">ordem e descanso</span></h3><ol class="steps"><li>Dias 1 → 5 em sequência</li><li>Perna nunca em dias seguidos (1, 3 e 5)</li><li>Se faltar um dia, siga de onde parou</li><li>Semana corrida: priorize Dias 1, 2 e 4</li></ol></div>'+
+    '<p style="font-size:.85rem;color:var(--muted)">Nas duas primeiras semanas, use cargas leves e pare com 3 reps de sobra: a adaptação inicial evita dor muscular forte. Dor no joelho que persiste, inchaço ou falseio pedem avaliação de ortopedista ou fisioterapeuta.</p></section>';
+
+  var glossHtml='<section class="panel gloss" data-panel="gloss" hidden><h2>Glossário</h2><h3 class="gloss__grp">Treino</h3><dl class="terms">'+
+    '<div class="term"><dt>Série e repetição (rep)</dt><dd>Repetição é um movimento completo; série é um bloco de repetições seguidas. "3 × 12–15" = 3 séries de 12 a 15 repetições.</dd></div>'+
+    '<div class="term"><dt>RIR</dt><dd>Reps na reserva: quantas você ainda conseguiria fazer antes de falhar. RIR 2 = parar quando ainda dariam 2.</dd></div>'+
+    '<div class="term"><dt>Posição alongada ★</dt><dd>Exercício em que o músculo trabalha esticado. É a posição que mais estimula o ganho de músculo.</dd></div>'+
+    '<div class="term"><dt>kg ou placas</dt><dd>Em máquinas que numeram as placas em vez de mostrar o peso, troque para "placas" na hora de registrar.</dd></div></dl>'+
+    '<h3 class="gloss__grp">Corpo</h3><dl class="terms">'+
+    '<div class="term"><dt>Quadríceps</dt><dd>Os quatro músculos da frente da coxa. Estendem o joelho e absorvem impacto; quanto mais fortes, menos carga sobra para a articulação.</dd></div>'+
+    '<div class="term"><dt>Glúteo médio</dt><dd>Músculo da lateral do quadril. Mantém a bacia nivelada e impede o joelho de cair pra dentro.</dd></div>'+
+    '<div class="term"><dt>Posterior de coxa</dt><dd>Músculos de trás da coxa (isquiotibiais). Dobram o joelho e estendem o quadril.</dd></div>'+
+    '<div class="term"><dt>Escápula</dt><dd>A omoplata (osso "asa" das costas). Juntar as escápulas pra trás e pra baixo é o gesto-base da boa postura.</dd></div>'+
+    '<div class="term"><dt>Deltoide posterior</dt><dd>Parte de trás do ombro. Costuma ser fraca em quem tem os ombros fechados.</dd></div>'+
+    '<div class="term"><dt>Rotadores externos</dt><dd>Músculos pequenos que giram o braço pra fora e mantêm o ombro aberto.</dd></div>'+
+    '<div class="term"><dt>Tríceps</dt><dd>Músculo de trás do braço, cerca de dois terços do volume do braço. É o principal alvo para firmar a região.</dd></div></dl></section>';
+
+  main.innerHTML=inicioHtml+DAYS.map(dayHtml).join('')+progHtml+glossHtml+'<section class="panel" data-panel="hist" hidden id="histPanel"></section>';
+
+  var panels={};
+  [].slice.call(document.querySelectorAll('[data-panel]')).forEach(function(p){panels[p.getAttribute('data-panel')]=p;});
+  refreshSuggestions();
+  function show(id){
+    [].slice.call(tabs.children).forEach(function(b){b.classList.toggle('is-active',b.dataset.p===id);});
+    Object.keys(panels).forEach(function(k){panels[k].hidden=(k!==id);});
+    if(id==='hist')renderHist();
+    try{window.scrollTo(0,0);}catch(e){}
+  }
+
+  main.addEventListener('click',function(ev){
+    var t=ev.target.closest('.ex__toggle');
+    if(t){
+      var kind=t.getAttribute('data-t'), art=t.closest('.ex');
+      var box=art.querySelector(kind==='how'?'.ex__how':(kind==='pq'?'.ex__pq':'.ex__anim'));
+      var open=box.hasAttribute('hidden');
+      if(open){ if(kind==='anim')loadAnim(box); box.removeAttribute('hidden'); }
+      else box.setAttribute('hidden','');
+      if(kind==='how')t.textContent=open?'Como fazer ▴':'Como fazer ▾';
+      else if(kind==='pq')t.textContent=open?'Por quê ▾':'Por quê ▸';
+      else t.textContent=open?'Ocultar animação ▾':'Ver animação ▸';
+      return;
+    }
+    var uu=ev.target.closest('[data-u]'); if(uu){setUnit(uu);return;}
+    var go=ev.target.closest('[data-go]'); if(go){show(go.getAttribute('data-go'));return;}
+    var stt=ev.target.closest('[data-start]'); if(stt){startSession(stt.getAttribute('data-start'));return;}
+    var md=ev.target.closest('[data-mode]'); if(md){switchMode(md);return;}
+    var ed=ev.target.closest('[data-edit]'); if(ed){editSession(Number(ed.getAttribute('data-edit')));return;}
+    var es=ev.target.closest('[data-editsave]'); if(es){saveEdit(Number(es.getAttribute('data-editsave')));return;}
+    var ec=ev.target.closest('[data-editcancel]'); if(ec){renderHist();return;}
+    var add=ev.target.closest('.addset'); if(add){addRow(add.previousElementSibling);}
+  });
+
+  function loadAnim(box){
+    if(box.getAttribute('data-loaded'))return;
+    box.setAttribute('data-loaded','1');
+    var an=box.getAttribute('data-an'), holder=box.querySelector('.anim'), MAXF=8, frames=[];
+    function finish(){
+      var l=holder.querySelector('.anim__loading'); if(l)l.remove();
+      if(!frames.length){ holder.innerHTML='<div class="anim__loading">animação indisponível</div>'; return; }
+      frames.forEach(function(im,i){ im.className='af'; im.style.opacity=(i===0?'1':'0'); holder.appendChild(im); });
+      if(frames.length>1){
+        var i=0;
+        box._anim=setInterval(function(){
+          frames[i].style.opacity='0';
+          i=(i+1)%frames.length;
+          frames[i].style.opacity='1';
+        }, frames.length>2?620:700);
+      }
+    }
+    // detecta quantos quadros existem (0.jpg, 1.jpg, 2.jpg…) carregando em sequência
+    function probe(k){
+      if(k>=MAXF){finish();return;}
+      var im=new Image(); im.alt='';
+      im.onload=function(){ frames.push(im); probe(k+1); };
+      im.onerror=function(){ finish(); };
+      im.src=IMG+an+'/'+k+'.jpg';
+    }
+    probe(0);
+  }
+
+  function setRow(n,reps,kg,ph,unit){
+    var rv=(reps==null?'':reps), kv=(kg==null?'':kg);
+    var kph=(ph!=null&&ph!=='')?ph:(unit==='placas'?'placas':'kg');
+    var ulab=(unit==='placas'?'pl':'kg');
+    return '<div class="setrow"><span class="setn">'+n+'</span>'+
+      '<span class="fld"><input class="in in-reps" type="number" inputmode="numeric" min="0" placeholder="reps" value="'+rv+'" aria-label="reps série '+n+'"></span>'+
+      '<span class="x">×</span>'+
+      '<span class="fld"><input class="in in-kg" type="number" inputmode="decimal" min="0" step="0.5" placeholder="'+kph+'" value="'+kv+'" aria-label="carga série '+n+'"><span class="u">'+ulab+'</span></span></div>';
+  }
+  function addRow(rowsEl){var n=rowsEl.children.length+1;var ex=rowsEl.closest('.ex');var unit=(ex&&ex.getAttribute('data-unit'))||'kg';var first=rowsEl.querySelector('.in-kg');var ph=first?first.getAttribute('placeholder'):null;var w=document.createElement('div');w.innerHTML=setRow(n,null,null,ph,unit);rowsEl.appendChild(w.firstChild);}
+  function setUnit(btn){
+    var ex=btn.closest('.ex'), unit=btn.getAttribute('data-u');
+    ex.setAttribute('data-unit',unit);
+    [].slice.call(ex.querySelectorAll('.unitseg .us')).forEach(function(b){b.classList.toggle('is-active',b===btn);});
+    [].slice.call(ex.querySelectorAll('.in-kg')).forEach(function(inp){inp.setAttribute('placeholder',unit==='placas'?'placas':'kg');});
+    [].slice.call(ex.querySelectorAll('.setrow .u')).forEach(function(s){s.textContent=unit==='placas'?'pl':'kg';});
+  }
+
+  function switchMode(btn){
+    var mode=btn.getAttribute('data-mode'), panel=btn.closest('.panel'), dayId=panel.getAttribute('data-panel');
+    if(activeDay===dayId){toast('Salve ou cancele o treino antes de trocar o modo');return;}
+    var day=DAYS.filter(function(x){return x.id===dayId;})[0]; if(!day)return;
+    [].slice.call(panel.querySelectorAll('.mode')).forEach(function(b){b.classList.toggle('is-active',b===btn);});
+    dayMode[dayId]=mode;
+    panel.querySelector('.exwrap').innerHTML=(mode==='db'?day.exDB:day.ex).map(exHtml).join('');
+    refreshSuggestions(panel);
+  }
+  function startSession(dayId){
+    activeDay=dayId;
+    var panel=panels[dayId];
+    [].slice.call(panel.querySelectorAll('.ex')).forEach(function(ex){
+      var n=parseInt(ex.getAttribute('data-sets'),10)||3;
+      var log=ex.querySelector('.ex__log');
+      var sug=suggestFor(ex.getAttribute('data-id'));
+      var unit=(sug&&!sug.none&&sug.unit)?sug.unit:'kg';
+      var ph=(sug&&!sug.none&&sug.sugKg!=null)?String(sug.sugKg):'';
+      var rows='';for(var i=1;i<=n;i++)rows+=setRow(i,null,null,ph,unit);
+      var kgA=(unit==='kg'?' is-active':''), plA=(unit==='placas'?' is-active':'');
+      log.innerHTML='<div class="loghead"><span>Registro de hoje — reps × carga</span><span class="unitseg"><button type="button" class="us'+kgA+'" data-u="kg">kg</button><button type="button" class="us'+plA+'" data-u="placas">placas</button></span></div><div class="rows">'+rows+'</div><button class="addset" type="button">+ série</button><textarea class="in-obs" rows="2" placeholder="observações sobre esse exercício (opcional)…"></textarea>';
+      log.removeAttribute('hidden'); ex.classList.add('logging'); ex.setAttribute('data-unit',unit);
+    });
+    var btn=panel.querySelector('[data-start]'); btn.textContent='Treino em andamento…'; btn.disabled=true; btn.style.opacity='.6';
+    document.getElementById('savebar').hidden=false;
+    document.getElementById('saveinfo').textContent=panel.querySelector('h2').textContent.trim();
+    toast('Treino iniciado — registre as séries');
+  }
+  function collect(dayId){
+    var panel=panels[dayId], entries={};
+    [].slice.call(panel.querySelectorAll('.ex')).forEach(function(ex){
+      var id=ex.getAttribute('data-id'), sets=[];
+      [].slice.call(ex.querySelectorAll('.setrow')).forEach(function(r){
+        var reps=r.querySelector('.in-reps').value.trim(), kg=r.querySelector('.in-kg').value.trim();
+        if(reps!==''||kg!=='')sets.push({reps:reps===''?null:Number(reps),kg:kg===''?null:Number(kg)});
+      });
+      var obsEl=ex.querySelector('.in-obs');
+      entries[id]={nm:stripStar(byId[id].nm),sets:sets,obs:obsEl?obsEl.value.trim():'',unit:(ex.getAttribute('data-unit')||'kg')};
+    });
+    return entries;
+  }
+  document.getElementById('btnSave').addEventListener('click',function(){
+    if(!activeDay)return;
+    var d=new Date(), day=DAYS.filter(function(x){return x.id===activeDay;})[0];
+    var sess={ts:d.getTime(),date:fmtDate(d),dayId:activeDay,dayName:day.name,variant:(dayMode[activeDay]||'full'),entries:collect(activeDay)};
+    var log=loadLog(); log.push(sess); saveLog(log);
+    syncSession(sess); endSession(); refreshSuggestions(); toast('Treino salvo ✓'); show('hist');
+  });
+  document.getElementById('btnCancel').addEventListener('click',function(){endSession();toast('Cancelado');});
+  function endSession(){
+    if(!activeDay)return;
+    var panel=panels[activeDay];
+    [].slice.call(panel.querySelectorAll('.ex')).forEach(function(ex){ex.classList.remove('logging');var log=ex.querySelector('.ex__log');log.innerHTML='';log.setAttribute('hidden','');});
+    var btn=panel.querySelector('[data-start]'); btn.textContent='▶ Iniciar treino'; btn.disabled=false; btn.style.opacity='';
+    document.getElementById('savebar').hidden=true; activeDay=null;
+  }
+
+  function postSync(payload){ if(!SYNC_URL)return Promise.reject(); try{ return fetch(SYNC_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}); }catch(e){ return Promise.reject(e); } }
+  function buildPayload(sess){
+    var day=DAYS.filter(function(d){return d.id===sess.dayId;})[0];
+    var list=day?(sess.variant==='db'&&day.exDB?day.exDB:day.ex):[];
+    var rows=[];
+    list.forEach(function(ex){
+      var e=sess.entries[ex.id]||{nm:stripStar(ex.nm),sets:[],obs:''};
+      var nm=stripStar(e.nm||ex.nm);
+      var uTag=(e.unit==='placas'?'[placas] ':'');
+      if(!e.sets||!e.sets.length){ rows.push({exId:ex.id,exercicio:nm,serie:0,reps:'',carga:'',obs:uTag+(e.obs||'')}); }
+      else e.sets.forEach(function(s,i){ rows.push({exId:ex.id,exercicio:nm,serie:i+1,reps:(s.reps==null?'':s.reps),carga:(s.kg==null?'':s.kg),obs:(i===0?uTag+(e.obs||''):'')}); });
+    });
+    return {key:SYNC_KEY,ts:sess.ts,savedAt:new Date().toISOString(),date:sess.date,dia:sess.dayId,diaNome:sess.dayName,modo:(sess.variant||'full'),rows:rows};
+  }
+  function syncSession(sess){
+    if(!SYNC_URL)return;
+    postSync(buildPayload(sess)).then(function(){ markSynced(sess.ts); refreshSyncBadges(); }).catch(function(){ refreshSyncBadges(); });
+  }
+  function refreshSyncBadges(){
+    [].slice.call(document.querySelectorAll('.sess[data-ts]')).forEach(function(card){
+      var ts=Number(card.getAttribute('data-ts')), b=card.querySelector('.syncbadge'); if(!b)return;
+      var ok=isSynced(ts);
+      b.textContent=ok?'✓ sincronizado':'⏳ pendente';
+      b.className='syncbadge '+(ok?'is-ok':'is-pending');
+    });
+  }
+  function flushPending(){
+    if(!SYNC_URL)return;
+    var synced=loadSynced();
+    loadLog().forEach(function(sess){
+      if(synced.indexOf(sess.ts)<0){ postSync(buildPayload(sess)).then(function(){ markSynced(sess.ts); refreshSyncBadges(); }).catch(function(){}); }
+    });
+  }
+  function syncDelete(ts){ unmarkSynced(ts); if(SYNC_URL){ postSync({key:SYNC_KEY,ts:ts,rows:[]}).catch(function(){}); } }
+  function sessLine(e){
+    var obs=e.obs?' <span class="obsnote">— '+esc(e.obs)+'</span>':'';
+    if(!e.sets.length)return '<div class="sess__line"><span class="exn">'+esc(e.nm)+':</span> <span class="sk">— não feito</span>'+obs+'</div>';
+    var un=(e.unit==='placas'?' pl':'kg');
+    var parts=e.sets.map(function(s){var r=(s.reps==null?'–':s.reps);var k=(s.kg==null?'–':(s.kg===0?'PC':s.kg+un));return r+'×'+k;});
+    return '<div class="sess__line"><span class="exn">'+esc(e.nm)+':</span> '+parts.join(', ')+obs+'</div>';
+  }
+  function renderHist(){
+    var log=loadLog().slice().sort(function(a,b){return b.ts-a.ts;});
+    var h='<div class="histhead"><h2>Histórico</h2><button class="btn" id="btnCopy">Copiar resumo</button><button class="btn" id="btnDl">Baixar JSON</button></div>';
+    if(!log.length){h+='<p class="empty">Nenhum treino registrado ainda. Vá num dia, aperte ▶ Iniciar treino e salve.</p>';}
+    else{
+      h+=log.map(function(s){
+        var day=DAYS.filter(function(d){return d.id===s.dayId;})[0];
+        var list=day?(s.variant==='db'&&day.exDB?day.exDB:day.ex):[];
+        var lines=list.map(function(ex){var e=s.entries[ex.id]||{nm:stripStar(ex.nm),sets:[]};return sessLine(e);}).join('');
+        var tag=(s.variant==='db'?' · só halteres':'');
+        return '<div class="sess" data-ts="'+s.ts+'"><div class="sess__top"><span class="sess__date">'+esc(s.date)+'</span><span class="sess__day">'+esc(s.dayName)+tag+'</span>'+(SYNC_URL?'<span class="syncbadge '+(isSynced(s.ts)?'is-ok':'is-pending')+'">'+(isSynced(s.ts)?'✓ sincronizado':'⏳ pendente')+'</span>':'')+'<button class="sess__edit" data-edit="'+s.ts+'">editar</button><button class="sess__del" data-del="'+s.ts+'">excluir</button></div><div class="sess__body">'+lines+'</div></div>';
+      }).join('');
+    }
+    panels.hist.innerHTML=h;
+    var c=document.getElementById('btnCopy'); if(c)c.addEventListener('click',copyAll);
+    var dl=document.getElementById('btnDl'); if(dl)dl.addEventListener('click',downloadJSON);
+    [].slice.call(panels.hist.querySelectorAll('[data-del]')).forEach(function(b){b.addEventListener('click',function(){
+      var dts=Number(b.getAttribute('data-del')); saveLog(loadLog().filter(function(x){return x.ts!==dts;})); syncDelete(dts); renderHist();
+    });});
+  }
+  function editSession(ts){
+    var log=loadLog(), s=log.filter(function(x){return x.ts===ts;})[0]; if(!s)return;
+    var day=DAYS.filter(function(d){return d.id===s.dayId;})[0];
+    var card=panels.hist.querySelector('.sess[data-ts="'+ts+'"]'); if(!card)return;
+    var body=card.querySelector('.sess__body'); if(!body)return;
+    var list=(day?(s.variant==='db'&&day.exDB?day.exDB:day.ex):Object.keys(s.entries).map(function(id){return {id:id,nm:(s.entries[id].nm||id)};}));
+    var forms=list.map(function(ex){
+      var e=s.entries[ex.id]||{sets:[],obs:''};
+      var sets=(e.sets&&e.sets.length)?e.sets:[{reps:null,kg:null}];
+      var rows=sets.map(function(st,i){return setRow(i+1,st.reps,st.kg);}).join('');
+      return '<div class="ex-edit" data-id="'+ex.id+'"><div class="ee__name">'+esc(stripStar(ex.nm))+'</div>'+
+        '<div class="rows">'+rows+'</div><button class="addset" type="button">+ série</button>'+
+        '<textarea class="in-obs" rows="2" placeholder="observações…">'+esc(e.obs||'')+'</textarea></div>';
+    }).join('');
+    body.innerHTML='<label class="ee__datelbl">Data<input class="ee__date" value="'+esc(s.date)+'" placeholder="dd/mm/aaaa"></label>'+forms+
+      '<div class="ee__actions"><button class="btn" data-editcancel="'+ts+'">Cancelar</button><button class="btn btn-save" data-editsave="'+ts+'">Salvar alterações</button></div>';
+    try{card.scrollIntoView({block:'start'});}catch(e){}
+  }
+  function saveEdit(ts){
+    var log=loadLog(), idx=-1; log.forEach(function(x,i){if(x.ts===ts)idx=i;}); if(idx<0)return;
+    var card=panels.hist.querySelector('.sess[data-ts="'+ts+'"]'); if(!card)return;
+    var s=log[idx], entries={};
+    [].slice.call(card.querySelectorAll('.ex-edit')).forEach(function(ee){
+      var id=ee.getAttribute('data-id'), sets=[];
+      [].slice.call(ee.querySelectorAll('.setrow')).forEach(function(r){
+        var reps=r.querySelector('.in-reps').value.trim(), kg=r.querySelector('.in-kg').value.trim();
+        if(reps!==''||kg!=='')sets.push({reps:reps===''?null:Number(reps),kg:kg===''?null:Number(kg)});
+      });
+      var obsEl=ee.querySelector('.in-obs');
+      entries[id]={nm:stripStar((byId[id]&&byId[id].nm)||(s.entries[id]&&s.entries[id].nm)||id),sets:sets,obs:obsEl?obsEl.value.trim():'',unit:((s.entries[id]&&s.entries[id].unit)||'kg')};
+    });
+    s.entries=entries;
+    var de=card.querySelector('.ee__date'); if(de){var pd=parseDate(de.value); if(pd){s.date=fmtDate(pd); s.ts=pd.getTime();}}
+    saveLog(log); unmarkSynced(s.ts); syncSession(s); refreshSuggestions(); toast('Alterações salvas ✓'); renderHist();
+  }
+  function summaryText(){
+    var log=loadLog().slice().sort(function(a,b){return a.ts-b.ts;});
+    var out='=== TREINO MARIA — HISTÓRICO ===\n';
+    log.forEach(function(s){
+      out+='\n'+s.date+' — '+s.dayName+(s.variant==='db'?' (só halteres)':'')+'\n';
+      var day=DAYS.filter(function(d){return d.id===s.dayId;})[0];
+      var list=day?(s.variant==='db'&&day.exDB?day.exDB:day.ex):[];
+      list.forEach(function(ex){
+        var e=s.entries[ex.id]||{nm:stripStar(ex.nm),sets:[]};
+        var ob=e.obs?'  [obs: '+e.obs+']':'';
+        if(!e.sets.length){out+='  - '+e.nm+': — nao feito'+ob+'\n';}
+        else{out+='  - '+e.nm+': '+e.sets.map(function(x){var r=(x.reps==null?'-':x.reps);var k=(x.kg==null?'-':(x.kg===0?'PC':x.kg+'kg'));return r+'x'+k;}).join(', ')+ob+'\n';}
+      });
+    });
+    return out;
+  }
+  function copyAll(){
+    var txt=summaryText();
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast('Resumo copiado ✓');},function(){showModal(txt);});}
+    else showModal(txt);
+  }
+  function downloadJSON(){
+    try{
+      var blob=new Blob([JSON.stringify(loadLog(),null,2)],{type:'application/json'});
+      var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='treino-maria-log.json'; document.body.appendChild(a); a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},100); toast('Baixando JSON…');
+    }catch(e){showModal(JSON.stringify(loadLog(),null,2));}
+  }
+
+  var toastEl=document.getElementById('toast'),tmr;
+  function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(tmr);tmr=setTimeout(function(){toastEl.classList.remove('show');},1800);}
+  var modal=document.getElementById('modal'),modalTxt=document.getElementById('modalTxt');
+  function showModal(t){modalTxt.value=t;modal.classList.add('show');modalTxt.focus();modalTxt.select();}
+  document.getElementById('modalClose').addEventListener('click',function(){modal.classList.remove('show');});
+  modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.remove('show');});
+
+  show('inicio');
+  flushPending();
+})();
+</script>
+</body>
+</html>
