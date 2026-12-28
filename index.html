@@ -317,6 +317,11 @@
   #conf{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:3}
   .fim__h{text-align:center}
   .fim__h h2{font-size:1.7rem;letter-spacing:-.03em}
+  #fim .fim__d{display:inline-flex;align-items:center;gap:8px;margin:14px 0;padding:8px 16px;border-radius:99px;background:var(--navy-2);color:#fff}
+  #fim .fim__d[hidden]{display:none}
+  .fim__d .ic{width:20px;height:20px;color:var(--sky)}
+  .dur{display:flex;align-items:center;gap:5px;margin-top:2px;font-weight:600;color:var(--ink)}
+  .dur .ic{width:16px;height:16px}
   .stars{display:flex;justify-content:center;gap:6px;margin:6px 0 16px}
   .stars svg{width:46px;height:46px;fill:#434A6E}
   .stars svg.on{fill:var(--orange)}
@@ -394,7 +399,7 @@
 
 <dialog id="ask" aria-labelledby="askT"><h2 id="askT"></h2><p id="askP"></p><div class="dlg__a"><button class="btn" type="button" id="askNo">Voltar</button><button class="btn btn--main" type="button" id="askYes"></button></div></dialog>
 <dialog id="troca" aria-labelledby="trocaT"><h2 id="trocaT">Substituir exercício</h2><p id="trocaP"></p><div class="opts" id="trocaO"></div><p class="tip" id="trocaA"></p><div class="dlg__a"><button class="btn" type="button" id="trocaNo">Voltar</button></div></dialog>
-<dialog id="fim" aria-labelledby="fimT"><canvas id="conf" aria-hidden="true" hidden></canvas><div class="fim__h"><div id="fimS"></div><h2 id="fimT" tabindex="-1"></h2><p id="fimP"></p></div><div id="fimF"></div>
+<dialog id="fim" aria-labelledby="fimT"><canvas id="conf" aria-hidden="true" hidden></canvas><div class="fim__h"><div id="fimS"></div><h2 id="fimT" tabindex="-1"></h2><p class="fim__d" id="fimD"></p><p id="fimP"></p></div><div id="fimF"></div>
 <details><summary>Como a nota é calculada</summary><p>Cada exercício do dia vale o mesmo. Dentro dele contam: ter feito (35%), as séries previstas (30%), as reps na faixa do plano (20%) e a carga em relação à última vez (15%). Sem registro anterior, a carga não entra na conta. Exercício pulado vale zero, e o substituído vale normalmente. As 5 estrelas pedem no máximo um ponto a melhorar.</p><p>É uma conta sobre o que você anotou. Ela não sabe como estava seu corpo hoje.</p></details>
 <div class="dlg__a"><button class="btn" type="button" id="fimHist">Ver histórico</button><button class="btn btn--main" type="button" id="fimOk">Concluir</button></div></dialog>
 <dialog id="modal" aria-labelledby="modalT"><h2 id="modalT">Copiar dados</h2><p>Selecione tudo e copie.</p><textarea id="modalTxt" readonly aria-label="Dados do histórico"></textarea><div class="dlg__a"><button class="btn" type="button" id="modalClose">Fechar</button></div></dialog>
@@ -641,7 +646,7 @@
 
   // ---- Telas ----
   var main=$('main'), nav=$('nav');
-  var activeDay=null, dayMode={}, current='inicio', startedAt=0;
+  var activeDay=null, dayMode={}, current='inicio', startedAt=0, lastAct=0;
   var NAV=[{id:'inicio',lb:'Início',ic:'home'},{id:'treino',lb:'Treino',ic:'bell'},{id:'hist',lb:'Histórico',ic:'hist'},{id:'guia',lb:'Guia',ic:'book'}];
   nav.innerHTML=NAV.map(function(t){return '<button type="button" data-go="'+t.id+'">'+ic(t.ic)+t.lb+'</button>';}).join('');
 
@@ -914,7 +919,7 @@
       return;
     }
     if(activeDay)return;
-    activeDay=dayId; startedAt=(draft&&draft.start)||Date.now();
+    activeDay=dayId; startedAt=(draft&&draft.start)||Date.now(); lastAct=(draft&&draft.last)||Date.now();
     var panel=panels[dayId];
     if(draft&&draft.order&&draft.order.every(function(id){return exById[id];})){
       panel.querySelector('.exwrap').innerHTML=draft.order.map(function(id){var e=(draft.entries||{})[id]||{};return exHtml(exById[id],exById[e.sub]?e.sub:null);}).join('');
@@ -922,7 +927,7 @@
     }
     $$('.ex',panel).forEach(function(ex){openLog(ex,draft&&draft.entries&&draft.entries[ex.getAttribute('data-id')]);});
     panel.querySelector('[data-start]').hidden=true;
-    sessionChanged();
+    saveDraft(); updateDock();
     if(!draft)toast('Treino iniciado');
   }
   function collect(dayId,forDraft){
@@ -938,10 +943,21 @@
   function orderOf(dayId){return $$('.ex',panels[dayId]).map(function(x){return x.getAttribute('data-id');});}
   // Rascunho: o treino em andamento sobrevive a recarregar a página ou bloquear o celular
   var DKEY='treinoRascunhoMaria';
+  // Duração: do início até salvar. Mais de 30 min sem mexer no treino conta como pausa e não entra no tempo.
+  var PAUSA=30*60000;
+  function saveDraft(){
+    try{localStorage.setItem(DKEY,JSON.stringify({dayId:activeDay,mode:dayMode[activeDay]||'full',start:startedAt,last:lastAct,order:orderOf(activeDay),entries:collect(activeDay,true)}));}catch(e){}
+  }
   function sessionChanged(){
     if(!activeDay)return;
-    try{localStorage.setItem(DKEY,JSON.stringify({dayId:activeDay,mode:dayMode[activeDay]||'full',start:startedAt,order:orderOf(activeDay),entries:collect(activeDay,true)}));}catch(e){}
-    updateDock();
+    var now=Date.now(); if(now-lastAct>PAUSA)startedAt+=now-lastAct;
+    lastAct=now; saveDraft(); updateDock();
+  }
+  function sessionMs(now){return Math.max(0,(now-lastAct>PAUSA?lastAct:now)-startedAt);}
+  function durTxt(s){ // vazio nos treinos salvos antes de o app medir o tempo
+    if(typeof s.dur!=='number')return '';
+    var m=Math.round(s.dur/60000), h=Math.floor(m/60); m-=h*60;
+    return h?h+' h'+(m?' '+m+' min':''):(m?m+' min':'menos de 1 min');
   }
   function updateDock(){
     var on=!!activeDay&&current===activeDay;
@@ -966,7 +982,7 @@
   }
   var lastSaved=0;
   function saveSession(){
-    var d=new Date(), id=activeDay, sess={ts:d.getTime(),date:fmtDate(d),dayId:id,dayName:dayOf(id).name,variant:dayMode[id]||'full',order:orderOf(id),entries:collect(id)};
+    var d=new Date(), id=activeDay, sess={ts:d.getTime(),date:fmtDate(d),dayId:id,dayName:dayOf(id).name,variant:dayMode[id]||'full',order:orderOf(id),dur:sessionMs(d.getTime()),entries:collect(id)};
     var log=loadLog(); log.push(sess);
     if(!saveLog(log)){toast('Não foi possível salvar neste aparelho. Seu treino continua aberto.');return;}
     syncSession(sess); endSession(); refreshSuggestions(); render(id);
@@ -1044,6 +1060,7 @@
     box.classList.toggle('party',!!party);
     $('fimS').innerHTML=starsHtml(r.stars);
     $('fimT').textContent=['Você apareceu, e isso conta','Um passo dado hoje','Bom treino, dá para crescer','Ótimo treino, Maria!','Treino impecável, Maria!'][r.stars-1];
+    $('fimD').hidden=!durTxt(s); $('fimD').innerHTML=ic('clock')+'<span>Tempo de treino: <b>'+durTxt(s)+'</b></span>';
     $('fimP').textContent=(party?'':s.date+'. ')+nx+' de '+es.length+' exercícios e '+n+' de '+plan+' séries do Dia\u00a0'+dayNo(s.dayId)+'.'+(party?(k===5?' Você completou os 5 treinos da semana!':' Semana: '+k+' de 5 treinos.'):'');
     var sec=function(t,l,ok){return l.length?'<section class="fb'+(ok?' fb--ok':'')+'"><h3>'+t+'</h3><ul>'+l.map(function(x){return '<li>'+ic(ok?'check':'up')+'<div><b>'+esc(x.nm)+'</b><p>'+esc(x.txt)+'</p></div></li>';}).join('')+'</ul></section>':'';};
     $('fimF').innerHTML=sec('O que poderia ter sido melhor',r.list.filter(function(x){return !x.ok;}),false)+sec('O que foi bem',r.list.filter(function(x){return x.ok;}),true);
@@ -1141,13 +1158,13 @@
     var rest=es.filter(function(e){return !isDone(e)&&!e.obs;}), nm=function(l){return l.map(function(e){return esc(e.nm);}).join(', ');};
     var pl=rest.filter(function(e){return e.status==='skip';}), nf=rest.filter(function(e){return e.status!=='skip';});
     var sk=(pl.length?'<p class="sk">Pulado: '+nm(pl)+'</p>':'')+(nf.length?'<p class="sk">Não feito: '+nm(nf)+'</p>':'');
-    return '<article class="sess" data-ts="'+s.ts+'"><div class="sess__top"><span class="plate t'+(no||1)+'" aria-hidden="true">'+(no||'–')+'</span><div class="sess__id"><h2>'+esc(s.dayName)+'</h2><p>'+esc(s.date)+(s.variant==='db'?', só halteres':'')+(SYNC_URL?' <span class="syncbadge"></span>':'')+'</p></div>'+
+    return '<article class="sess" data-ts="'+s.ts+'"><div class="sess__top"><span class="plate t'+(no||1)+'" aria-hidden="true">'+(no||'–')+'</span><div class="sess__id"><h2>'+esc(s.dayName)+'</h2><p>'+esc(s.date)+(s.variant==='db'?', só halteres':'')+(durTxt(s)?'<span class="dur">'+ic('clock')+durTxt(s)+'</span>':'')+(SYNC_URL?' <span class="syncbadge"></span>':'')+'</p></div>'+
       '<button class="ib" type="button" data-edit="'+s.ts+'" aria-label="Editar treino de '+esc(s.date)+'">'+ic('edit')+'</button><button class="ib" type="button" data-del="'+s.ts+'" aria-label="Excluir treino de '+esc(s.date)+'">'+ic('trash')+'</button></div>'+
       '<div class="sess__body">'+lines+sk+'<button class="rate" type="button" data-rate="'+s.ts+'">'+starsHtml(review(s).stars)+'<u>Ver avaliação</u></button></div></article>';
   }
   function sessRow(s){
     var no=dayNo(s.dayId), d=new Date(s.ts), wd=d.toLocaleDateString('pt-BR',{weekday:'long'});
-    return '<button class="day t'+(no||1)+'" type="button" data-cal="'+dayKey(s.ts)+'"><span class="plate" aria-hidden="true">'+(no||'–')+'</span><span class="day__b"><span class="day__t">'+esc(s.dayName)+'</span><span class="day__s">'+wd.charAt(0).toUpperCase()+wd.slice(1)+', dia '+d.getDate()+'</span></span><span class="rate">'+starsHtml(review(s).stars)+'</span></button>';
+    return '<button class="day t'+(no||1)+'" type="button" data-cal="'+dayKey(s.ts)+'"><span class="plate" aria-hidden="true">'+(no||'–')+'</span><span class="day__b"><span class="day__t">'+esc(s.dayName)+'</span><span class="day__s">'+wd.charAt(0).toUpperCase()+wd.slice(1)+', dia '+d.getDate()+(durTxt(s)?'<span class="dur">'+ic('clock')+durTxt(s)+'</span>':'')+'</span></span><span class="rate">'+starsHtml(review(s).stars)+'</span></button>';
   }
   function calHtml(log){
     var y=calM.getFullYear(), m=calM.getMonth(), n=new Date(y,m+1,0).getDate(), now=new Date(), today=dayKey(now.getTime()), by={}, cells='';
@@ -1230,7 +1247,7 @@
   function summaryText(){
     var out='=== FITLIFE — HISTÓRICO ===\n';
     logSorted().forEach(function(s){
-      out+='\n'+s.date+' — '+s.dayName+(s.variant==='db'?' (só halteres)':'')+'\n';
+      out+='\n'+s.date+' — '+s.dayName+(s.variant==='db'?' (só halteres)':'')+(durTxt(s)?' — '+durTxt(s):'')+'\n';
       sessEntries(s).forEach(function(e){out+='  - '+e.nm+': '+(e.sets.length?setsTxt(e):noSets(e))+(e.sub?' (no lugar de '+e.sub+')':'')+(e.obs?'  [obs: '+e.obs+']':'')+'\n';});
     });
     return out;
