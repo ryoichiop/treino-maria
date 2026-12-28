@@ -83,10 +83,18 @@
   .home{display:grid;gap:32px}
   .home>*{min-width:0}
   .hero{background:var(--navy);color:#fff;border-radius:var(--r-lg);padding:24px;display:flex;flex-direction:column;gap:24px}
-  .bar{width:100%;height:auto;display:block}
-  .hero__wk{display:flex;flex-direction:column;gap:14px}
-  .hero__wk p{color:var(--on-navy);font-size:.94rem}
-  .hero__wk b{color:#fff;font-weight:600}
+  .wk__h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--on-navy);font-size:.94rem;font-weight:500}
+  .wk__h b{color:#fff;font-weight:700;font-size:1.06rem}
+  #fim .wk__h{color:var(--on-navy);margin:0}
+  .wk__d{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px}
+  .wk__i{display:block;position:relative;text-align:center;border-radius:16px}
+  .wk__b{display:grid;place-items:center;height:52px;border-radius:16px;background:var(--navy-2);color:var(--on-navy);font-weight:700;font-size:1.1rem}
+  .is-on .wk__b{background:var(--c);color:var(--on)}
+  .is-on .wk__b .ic{width:24px;height:24px;stroke-width:3}
+  .is-next .wk__b{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+  .wk__l{display:block;font-size:.8rem;font-weight:500;color:var(--on-navy);margin-top:6px}
+  .is-next .wk__l{color:#fff;font-weight:700}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .hero__k{color:var(--on-navy);font-size:.94rem;font-weight:500}
   .hero h2{font-size:clamp(1.65rem,6.4vw,2.2rem);letter-spacing:-.035em;margin:4px 0 8px}
   .hero .btn{width:100%}
@@ -261,9 +269,9 @@
   dialog textarea{width:100%;height:260px;margin-top:14px;border:0;background:var(--soft);border-radius:14px;padding:14px;font-size:1rem}
   #fim{background:var(--navy);color:#fff}
   #fim p{color:var(--on-navy)}
-  #fim .bar{margin-bottom:20px}
-  #fim .bar .new{animation:load .7s cubic-bezier(.2,.8,.2,1) .15s both}
-  @keyframes load{from{transform:translateX(var(--from));opacity:0}}
+  #fimBar{margin-bottom:24px}
+  .is-new .wk__b{animation:pop .45s cubic-bezier(.2,.8,.2,1) .15s both}
+  @keyframes pop{from{transform:scale(.5);opacity:0}}
   #fim .btn:not(.btn--main){background:var(--navy-2);color:#fff}
 
   @media (min-width:760px){
@@ -517,19 +525,17 @@
   }
   function nextDay(){
     var log=logSorted(), last=log[log.length-1], i=last?DAYS.indexOf(dayOf(last.dayId)):-1;
+    var done=weekDone();
+    for(var k=1;k<=DAYS.length;k++){var d=DAYS[(i+k)%DAYS.length];if(!done[d.id])return d;} // pula o que já foi feito na semana
     return DAYS[(i+1)%DAYS.length];
   }
-  // A barra da semana: cada treino feito coloca a anilha do dia na barra
-  function barSvg(done,isNew){
-    var col=['#D9436B','#9CC7E6','#F69034','#F294D1','#D6D98F'], h=[104,92,78,64,50], w=17, n=0, p='';
-    DAYS.forEach(function(d,i){
-      var on=done[d.id]; if(on)n++;
-      [-1,1].forEach(function(s){
-        var x=170+s*(34+i*(w+5))-(s<0?w:0);
-        p+='<rect'+(isNew===d.id?' class="new" style="--from:'+(s*90)+'px"':'')+' x="'+x+'" y="'+(56-h[i]/2)+'" width="'+w+'" height="'+h[i]+'" rx="7" '+(on?'fill="'+col[i]+'"':'fill="#212640" stroke="#565E86" stroke-width="1.5"')+'/>';
-      });
-    });
-    return '<svg class="bar" viewBox="0 0 340 112" role="img" aria-label="'+n+' de 5 treinos feitos nesta semana"><rect x="2" y="51" width="336" height="10" rx="5" fill="#8C93B5"/>'+p+'</svg>';
+  // Semana: um bloco por dia, com check no que foi feito e contorno no próximo
+  function weekHtml(done,next,isNew){
+    var n=Object.keys(done).length, tag=next?'button':'span';
+    return '<div class="wk"><p class="wk__h"><span>Sua semana</span><b>'+n+' de 5 treinos</b></p><div class="wk__d">'+DAYS.map(function(d,i){
+      var on=done[d.id], st=on?'feito':(d.id===next?'próximo':'a fazer');
+      return '<'+tag+(next?' type="button" data-go="'+d.id+'"':'')+' class="wk__i t'+(i+1)+(on?' is-on':'')+(!on&&d.id===next?' is-next':'')+(d.id===isNew?' is-new':'')+'"><span class="wk__b">'+(on?ic('check'):i+1)+'</span><span class="wk__l">Dia '+(i+1)+'</span><span class="sr">, '+st+'</span></'+tag+'>';
+    }).join('')+'</div></div>';
   }
 
   // ---- Telas ----
@@ -564,12 +570,11 @@
   }
 
   function renderHome(){
-    var done=weekDone(), n=Object.keys(done).length, now=new Date(), h=now.getHours();
+    var done=weekDone(), now=new Date(), h=now.getHours();
     var d=activeDay?dayOf(activeDay):nextDay();
     var date=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
-    var wk=n===0?'Cada treino coloca uma anilha na barra da semana.':(n>=5?'<b>Barra completa.</b> Os 5 treinos da semana estão feitos.':'<b>'+n+' de 5</b> treinos feitos nesta semana.');
     panels.inicio.innerHTML='<div class="hello"><h1>'+(h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+', Maria</h1><p>'+date.charAt(0).toUpperCase()+date.slice(1)+'</p></div>'+
-      '<div class="home"><div class="hero"><div class="hero__wk">'+barSvg(done)+'<p>'+wk+'</p></div>'+
+      '<div class="home"><div class="hero">'+weekHtml(done,d.id)+
       '<div><p class="hero__k">'+(activeDay?'Treino em andamento':'Próximo treino: Dia '+dayNo(d.id))+'</p><h2>'+d.name+'</h2><p class="hero__k">'+exList(d,dayMode[d.id]).length+' exercícios, cerca de 40 min</p></div>'+
       '<button class="btn btn--main btn--lg" type="button" data-go="'+d.id+'">'+(activeDay?PLAY+'Continuar treino':'Ver treino'+ic('right'))+'</button></div>'+
       '<div><h2 class="sec">Plano da semana</h2><div class="days">'+DAYS.map(function(x,i){
@@ -790,8 +795,8 @@
     var n=countSets(sess);
     syncSession(sess); endSession(); refreshSuggestions(); render(id);
     var done=weekDone(), k=Object.keys(done).length;
-    $('fimBar').innerHTML=barSvg(done,id);
-    $('fimP').textContent='Dia '+dayNo(id)+', '+sess.dayName+'. '+plural(n,'série registrada','séries registradas')+' e '+k+' de 5 treinos na semana.';
+    $('fimBar').innerHTML=weekHtml(done,null,id);
+    $('fimP').textContent='Dia '+dayNo(id)+', '+sess.dayName+'. '+plural(n,'série registrada','séries registradas')+'.'+(k===5?' Você completou os 5 treinos da semana!':'');
     $('fim').showModal();
   }
   $('btnSave').addEventListener('click',function(){
