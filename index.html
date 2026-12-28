@@ -1108,7 +1108,7 @@
   $('restSkip').addEventListener('click',stopRest);
 
   // ---- Conta Google (Firebase). Com FB vazio, nada disto aparece. A configuração é pública; quem protege os dados é firestore.rules ----
-  var FB=null;
+  var FB={apiKey:'AIzaSyAYMYprech25jHS6CF2-68I-4aER78LKj4',authDomain:'fitlife-80f03.firebaseapp.com',projectId:'fitlife-80f03',appId:'1:229113712857:web:93b73f63d419950261eec8'};
   var auth=null, user=null, acct='wait', acctErr='';
   function loadJs(src){return new Promise(function(ok,no){var e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=function(){no({code:'app/sem-internet'});};document.head.appendChild(e);});}
   function initAccount(){
