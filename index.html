@@ -249,6 +249,11 @@
   .cal__l{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:14px;font-size:.8rem;color:var(--muted)}
   .cal__l span{display:inline-flex;align-items:center;gap:6px}
   .cal__l i{width:10px;height:10px;border-radius:4px;background:var(--c)}
+  .acct{margin-top:20px;padding:20px;background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow)}
+  .acct h2{font-size:1.1rem;margin-bottom:4px}
+  .acct p{color:var(--muted);overflow-wrap:anywhere}
+  .acct .btn{margin-top:14px}
+  .acct .acct__e{margin-top:10px;color:#A92C50;font-weight:600}
   .hl{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
   .hl .sec,.hl .addset{margin:0}
   .day .rate{margin:0} .day .rate .stars svg{width:15px;height:15px} .day .rate .stars{gap:1px}
@@ -759,6 +764,7 @@
     if((t=q('[data-swap]')))return openSwap(t.closest('.ex'));
     if((t=q('[data-pick]')))return pickSwap(t.getAttribute('data-pick'));
     if((t=q('[data-edit]')))return editSession(Number(t.getAttribute('data-edit')));
+    if((t=q('[data-acct]'))){var ac=t.getAttribute('data-acct');return ac==='in'?signIn():ac==='out'?void auth.signOut():initAccount();}
     if((t=q('[data-calm]')))return moveMonth(t);
     if((t=q('[data-cal]')))return pickDay(t.getAttribute('data-cal'));
     if((t=q('[data-rate]'))){var rt=Number(t.getAttribute('data-rate'));return showReview(loadLog().filter(function(x){return x.ts===rt;})[0]);}
@@ -1101,6 +1107,41 @@
   $('restAdd').addEventListener('click',function(){restEnd+=15000;tickRest();});
   $('restSkip').addEventListener('click',stopRest);
 
+  // ---- Conta Google (Firebase). Com FB vazio, nada disto aparece. A configuração é pública; quem protege os dados é firestore.rules ----
+  var FB={apiKey:'AIzaSyAYMYprech25jHS6CF2-68I-4aER78LKj4',authDomain:'fitlife-80f03.firebaseapp.com',projectId:'fitlife-80f03',appId:'1:229113712857:web:93b73f63d419950261eec8'};
+  var auth=null, user=null, acct='wait', acctErr='';
+  function loadJs(src){return new Promise(function(ok,no){var e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=function(){no({code:'app/sem-internet'});};document.head.appendChild(e);});}
+  function initAccount(){
+    if(!FB)return;
+    acct='wait'; renderAccount();
+    loadJs('vendor/firebase-app-compat.js').then(function(){return loadJs('vendor/firebase-auth-compat.js');}).then(function(){
+      if(!auth){firebase.initializeApp(FB); auth=firebase.auth(); auth.languageCode='pt-BR';}
+      auth.onAuthStateChanged(function(u){user=u;acct=u?'in':'out';if(u)acctErr='';renderAccount();});
+    }).catch(function(e){acct='fail';acctErr=authMsg(e);renderAccount();});
+  }
+  function authMsg(e){
+    var c=(e&&e.code)||'desconhecido', t={
+      'auth/popup-closed-by-user':'A janela do Google foi fechada antes de terminar.','auth/cancelled-popup-request':'A janela do Google foi fechada antes de terminar.',
+      'auth/popup-blocked':'O aparelho bloqueou a janela do Google.','auth/network-request-failed':'Sem conexão com a internet.','app/sem-internet':'Não foi possível carregar o login. Confira a internet.',
+      'auth/unauthorized-domain':'O endereço do app ainda não foi autorizado no Firebase.','auth/operation-not-allowed':'O login com Google ainda não foi ativado no Firebase.'
+    }[c]||'Não foi possível entrar.';
+    return t+' (código: '+c+')';
+  }
+  function signIn(){ // a janela precisa abrir direto no toque, senão o iPhone bloqueia
+    acctErr='';
+    auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){acctErr=authMsg(e);renderAccount();});
+  }
+  function renderAccount(){
+    var el=$('acct'); if(!el)return;
+    if(!FB){el.innerHTML='';return;}
+    var err=acctErr?'<p class="acct__e" role="alert">'+esc(acctErr)+'</p>':'', h;
+    if(acct==='wait')h='<p>Verificando sua conta…</p>';
+    else if(acct==='in')h='<h2>Conta conectada</h2><p>'+esc(user.email||user.displayName||'Conta Google')+'</p><p>Login em teste: seus treinos ainda ficam só neste aparelho.</p>'+err+'<button class="btn btn--sm" type="button" data-acct="out">Sair</button>';
+    else if(acct==='fail')h='<h2>Conta Google</h2>'+err+'<button class="btn btn--sm" type="button" data-acct="retry">Tentar de novo</button>';
+    else h='<h2>Conta Google</h2><p>Login em teste: por enquanto, entrar não envia seus treinos.</p>'+err+'<button class="btn btn--main" type="button" data-acct="in">Entrar com Google</button>';
+    el.innerHTML='<section class="acct">'+h+'</section>';
+  }
+
   function postSync(payload){ if(!SYNC_URL)return Promise.reject(); try{ return fetch(SYNC_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}); }catch(e){ return Promise.reject(e); } }
   function buildPayload(sess){
     var list=sessEntries(sess);
@@ -1194,8 +1235,8 @@
       h+='<div class="hl"><h2 class="sec">'+d.getDate()+' de '+monthName(d)+'</h2><button class="addset" type="button" data-cal="">Ver o mês todo</button></div>'+sel.map(sessCard).join('');
     }else if(month.length)h+='<h2 class="sec">Treinos de '+monthName(calM)+'</h2><div class="days">'+month.map(sessRow).join('')+'</div>';
     else h+='<div class="empty"><h2>'+(log.length?'Nenhum treino em '+monthName(calM):'Nenhum treino ainda')+'</h2><p>'+(log.length?'Use as setas do calendário para ver outros meses.':'Quando você salvar o primeiro, o dia fica marcado no calendário.')+'</p>'+(sameMonth(now.getTime(),calM)?'<button class="btn btn--main" type="button" data-go="treino">Ver próximo treino</button>':'')+'</div>';
-    h+=(log.length?'<div class="ph__a"><button class="btn btn--sm" type="button" id="btnCopy">Copiar resumo</button><button class="btn btn--sm" type="button" id="btnDl">Baixar dados</button></div>':'')+'</div></div>';
-    panels.hist.innerHTML=h; refreshSyncBadges();
+    h+=(log.length?'<div class="ph__a"><button class="btn btn--sm" type="button" id="btnCopy">Copiar resumo</button><button class="btn btn--sm" type="button" id="btnDl">Baixar dados</button></div>':'')+'<div id="acct"></div></div></div>';
+    panels.hist.innerHTML=h; refreshSyncBadges(); renderAccount();
     if(log.length){$('btnCopy').addEventListener('click',copyAll);$('btnDl').addEventListener('click',downloadJSON);}
   }
   function moveMonth(btn){
@@ -1285,6 +1326,7 @@
   })();
   render(location.hash.slice(1)||'inicio');
   flushPending();
+  initAccount();
 })();
 </script>
 </body>
