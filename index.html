@@ -253,6 +253,9 @@
   .acct h2{font-size:1.1rem;margin-bottom:4px}
   .acct p{color:var(--muted);overflow-wrap:anywhere}
   .acct .btn{margin-top:14px}
+  .acct__b{display:flex;flex-wrap:wrap;gap:0 10px}
+  .acct .acct__s{display:flex;gap:8px;color:var(--ink);font-weight:600}
+  .acct__s .ic{flex:none;width:20px;height:20px;margin-top:2px;color:#5E6B1A}
   .acct .acct__e{margin-top:10px;color:#A92C50;font-weight:600}
   .hl{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
   .hl .sec,.hl .addset{margin:0}
@@ -266,8 +269,7 @@
   .ib{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--muted)}
   .ib .ic{width:20px;height:20px}
   @media (hover:hover){.ib:hover{background:var(--soft);color:var(--ink)}}
-  .syncbadge{font-size:.8rem;font-weight:600}
-  .syncbadge.is-pending{color:#94500B}
+
   .sess__body{margin-top:12px;padding-top:4px;border-top:1px solid var(--line)}
   .sl{display:flex;flex-wrap:wrap;gap:2px 16px;justify-content:space-between;padding:9px 0;font-size:.94rem}
   .sl+.sl{border-top:1px solid var(--soft)}
@@ -414,8 +416,6 @@
   "use strict";
   var S='<span class="star">★</span> ';
   var IMG='img/';
-  var SYNC_URL='';
-  var SYNC_KEY='';
 
   var DAYS=[
    {id:'dia1',name:'Coxa + Glúteo',sub:'(quadríceps em foco)',ex:[
@@ -530,12 +530,6 @@
   var KEY='treinoLogMaria';
   function loadLog(){try{return JSON.parse(localStorage.getItem(KEY))||[];}catch(e){return[];}}
   function saveLog(a){try{localStorage.setItem(KEY,JSON.stringify(a));return true;}catch(e){return false;}}
-  var SKEY='treinoSyncedMaria';
-  function loadSynced(){try{return JSON.parse(localStorage.getItem(SKEY))||[];}catch(e){return[];}}
-  function saveSynced(a){try{localStorage.setItem(SKEY,JSON.stringify(a));}catch(e){}}
-  function isSynced(ts){return loadSynced().indexOf(ts)>=0;}
-  function markSynced(ts){var a=loadSynced();if(a.indexOf(ts)<0){a.push(ts);saveSynced(a);}}
-  function unmarkSynced(ts){saveSynced(loadSynced().filter(function(x){return x!==ts;}));}
   function stripStar(s){return s.replace(/<[^>]+>/g,'').replace('★','').trim();}
   function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return c==='&'?'&amp;':c==='<'?'&lt;':'&gt;';});}
   function parseDate(s){var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((s||'').trim());if(!m)return null;var d=new Date(+m[3],+m[2]-1,+m[1],12,0,0);return isNaN(d.getTime())?null:d;}
@@ -706,7 +700,7 @@
     '<div class="card"><h3>Regra do joelho</h3><p>Dor até 3 de 10 que some em até 24 h é aceitável. Acima disso, reduza a amplitude ou a carga.</p></div>'+
     '<div class="card"><h3>Estrela e etiquetas</h3><p><span class="star">★</span> = posição alongada. As etiquetas <b>Postura</b> e <b>Quadríceps</b> marcam as prioridades do plano.</p></div>'+
     '<div class="card"><h3>Sem máquinas?</h3><p>Todo dia tem uma versão <b>Só halteres</b>. Troque antes de iniciar o treino.</p></div>'+
-    '<div class="card"><h3>Seus dados</h3><p>Os treinos ficam salvos só neste aparelho. No <b>Histórico</b> você pode copiar um resumo ou baixar tudo.</p></div>'+
+    '<div class="card"><h3>Seus dados</h3><p>Os treinos ficam salvos neste aparelho. Para não perder nada, entre com sua conta Google no fim do <b>Histórico</b>: eles passam a ficar guardados nela também.</p></div>'+
     '</div><p class="note">Fotos dos exercícios: free-exercise-db (domínio público).</p></div>'+
     '<div data-gp="joelho" hidden><p class="lead">O plano fortalece o que protege o joelho (quadríceps, glúteo e quadril) e o que abre os ombros (meio das costas e rotadores). As regras abaixo valem para todos os dias.</p><div class="rules">'+
     '<div class="card"><h3>Joelho: ordem de progressão</h3><ol class="stp">'+li(['Amplitude sem dor','Descida lenta (3 s)','Mais reps até o topo da faixa','Mais amplitude','Só então mais carga'])+'</ol></div>'+
@@ -764,7 +758,7 @@
     if((t=q('[data-swap]')))return openSwap(t.closest('.ex'));
     if((t=q('[data-pick]')))return pickSwap(t.getAttribute('data-pick'));
     if((t=q('[data-edit]')))return editSession(Number(t.getAttribute('data-edit')));
-    if((t=q('[data-acct]'))){var ac=t.getAttribute('data-acct');return ac==='in'?signIn():ac==='out'?void auth.signOut():initAccount();}
+    if((t=q('[data-acct]'))){var ac=t.getAttribute('data-acct');return ac==='in'?signIn():ac==='out'?void auth.signOut():ac==='sync'?cloudSync():initAccount();}
     if((t=q('[data-calm]')))return moveMonth(t);
     if((t=q('[data-cal]')))return pickDay(t.getAttribute('data-cal'));
     if((t=q('[data-rate]'))){var rt=Number(t.getAttribute('data-rate'));return showReview(loadLog().filter(function(x){return x.ts===rt;})[0]);}
@@ -988,10 +982,10 @@
   }
   var lastSaved=0;
   function saveSession(){
-    var d=new Date(), id=activeDay, sess={ts:d.getTime(),date:fmtDate(d),dayId:id,dayName:dayOf(id).name,variant:dayMode[id]||'full',order:orderOf(id),dur:sessionMs(d.getTime()),entries:collect(id)};
+    var d=new Date(), id=activeDay, sess={ts:d.getTime(),date:fmtDate(d),dayId:id,dayName:dayOf(id).name,variant:dayMode[id]||'full',order:orderOf(id),dur:sessionMs(d.getTime()),mod:d.getTime(),entries:collect(id)};
     var log=loadLog(); log.push(sess);
     if(!saveLog(log)){toast('Não foi possível salvar neste aparelho. Seu treino continua aberto.');return;}
-    syncSession(sess); endSession(); refreshSuggestions(); render(id);
+    cloudSync(); endSession(); refreshSuggestions(); render(id);
     lastSaved=sess.ts; showReview(sess,true);
   }
   $('btnSave').addEventListener('click',function(){
@@ -1116,7 +1110,7 @@
     acct='wait'; renderAccount();
     loadJs('vendor/firebase-app-compat.js').then(function(){return loadJs('vendor/firebase-auth-compat.js');}).then(function(){
       if(!auth){firebase.initializeApp(FB); auth=firebase.auth(); auth.languageCode='pt-BR';}
-      auth.onAuthStateChanged(function(u){user=u;acct=u?'in':'out';if(u)acctErr='';renderAccount();});
+      auth.onAuthStateChanged(function(u){user=u;acct=u?'in':'out';if(u){acctErr='';useAccount(u.uid);}renderAccount();cloudSync();});
     }).catch(function(e){acct='fail';acctErr=authMsg(e);renderAccount();});
   }
   function authMsg(e){
@@ -1136,45 +1130,88 @@
     if(!FB){el.innerHTML='';return;}
     var err=acctErr?'<p class="acct__e" role="alert">'+esc(acctErr)+'</p>':'', h;
     if(acct==='wait')h='<p>Verificando sua conta…</p>';
-    else if(acct==='in')h='<h2>Conta conectada</h2><p>'+esc(user.email||user.displayName||'Conta Google')+'</p><p>Login em teste: seus treinos ainda ficam só neste aparelho.</p>'+err+'<button class="btn btn--sm" type="button" data-acct="out">Sair</button>';
+    else if(acct==='in'){
+      var n=loadLog().length, st=cloud.busy?'Salvando na sua conta…':cloud.err?cloud.err:cloud.at?(n?plural(n,'treino guardado','treinos guardados')+' na sua conta':'Tudo certo. Seus próximos treinos serão guardados aqui.'):'';
+      h='<h2>'+(cloud.err?'Falta salvar na sua conta':'Histórico protegido')+'</h2><p class="acct__s" role="status">'+(cloud.err||cloud.busy?'':ic('check'))+'<span>'+esc(st)+'</span></p><p>'+esc(user.email||user.displayName||'Conta Google')+'</p><div class="acct__b">'+(cloud.err?'<button class="btn btn--sm btn--main" type="button" data-acct="sync">Tentar de novo</button>':'')+'<button class="btn btn--sm" type="button" data-acct="out">Sair</button></div>';
+    }
     else if(acct==='fail')h='<h2>Conta Google</h2>'+err+'<button class="btn btn--sm" type="button" data-acct="retry">Tentar de novo</button>';
-    else h='<h2>Conta Google</h2><p>Login em teste: por enquanto, entrar não envia seus treinos.</p>'+err+'<button class="btn btn--main" type="button" data-acct="in">Entrar com Google</button>';
+    else h='<h2>Proteja seu histórico</h2><p>Hoje seus treinos estão só neste aparelho. Entre com sua conta para guardá-los também na nuvem.</p>'+err+'<button class="btn btn--main" type="button" data-acct="in">Entrar com Google</button>';
     el.innerHTML='<section class="acct">'+h+'</section>';
   }
 
-  function postSync(payload){ if(!SYNC_URL)return Promise.reject(); try{ return fetch(SYNC_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}); }catch(e){ return Promise.reject(e); } }
-  function buildPayload(sess){
-    var list=sessEntries(sess);
-    var rows=[];
-    list.forEach(function(ex){
-      var e=sess.entries[ex.id]||{nm:stripStar(ex.nm),sets:[],obs:''};
-      var nm=stripStar(e.nm||ex.nm);
-      var uTag=(e.unit==='placas'?'[placas] ':'');
-      if(!e.sets||!e.sets.length){ rows.push({exId:ex.id,exercicio:nm,serie:0,reps:'',carga:'',obs:uTag+(e.obs||'')}); }
-      else e.sets.forEach(function(s,i){ rows.push({exId:ex.id,exercicio:nm,serie:i+1,reps:(s.reps==null?'':s.reps),carga:(s.kg==null?'':s.kg),obs:(i===0?uTag+(e.obs||''):'')}); });
+  // ---- Cópia na nuvem: usuarios/{uid}/treinos/{ts} = {json, mod, del}. O aparelho vem primeiro; a nuvem é conferida por cima.
+  // Vale a versão com 'mod' mais recente. Exclusão deixa uma marca (del), para o treino não voltar de outro aparelho.
+  var CKEY='treinoContaMaria', API='https://firestore.googleapis.com/v1/projects/'+(FB?FB.projectId:'')+'/databases/(default)/documents/usuarios/';
+  var cloud={busy:false,again:false,err:'',at:0};
+  function loadAcc(){var a;try{a=JSON.parse(localStorage.getItem(CKEY));}catch(e){} a=a||{}; a.del=a.del||{}; return a;}
+  function saveAcc(a){try{localStorage.setItem(CKEY,JSON.stringify(a));return true;}catch(e){return false;}}
+  function modOf(s){return s.mod||0;}
+  function useAccount(uid){ // outra conta no mesmo aparelho: guarda o histórico da anterior à parte, sem misturar
+    var a=loadAcc(); if(a.uid===uid)return;
+    if(a.uid){
+      var next; try{
+        localStorage.setItem(KEY+':'+a.uid,JSON.stringify({log:loadLog(),del:a.del}));
+        next=JSON.parse(localStorage.getItem(KEY+':'+uid));
+      }catch(e){}
+      if(!localStorage.getItem(KEY+':'+a.uid)){cloud.err='Não foi possível trocar de conta neste aparelho.';return;}
+      next=next||{}; saveLog(next.log||[]); a.del=next.del||{}; localChanged();
+    }
+    a.uid=uid; saveAcc(a); cloud.at=0; cloud.err='';
+  }
+  function localChanged(){
+    refreshSuggestions();
+    if(current==='inicio')renderHome(); else if(current==='hist'&&!panels.hist.querySelector('.ex-edit'))renderHist();
+  }
+  function cloudDelete(ts){var a=loadAcc(); a.del[ts]=Date.now(); saveAcc(a); cloudSync();}
+  function api(path,opt){
+    return user.getIdToken().then(function(t){
+      opt=opt||{}; opt.headers={Authorization:'Bearer '+t,'Content-Type':'application/json'};
+      return fetch(API+user.uid+'/treinos'+path,opt);
+    }).then(function(x){if(!x.ok)throw {code:'nuvem/'+x.status};return x.json();});
+  }
+  function cloudList(page,acc){
+    return api('?pageSize=300'+(page?'&pageToken='+encodeURIComponent(page):'')).then(function(j){
+      (j.documents||[]).forEach(function(d){
+        var f=d.fields||{}, s=null; try{s=JSON.parse(f.json.stringValue);}catch(e){}
+        acc[d.name.split('/').pop()]={mod:Number((f.mod||{}).integerValue||0),del:!!(f.del||{}).booleanValue,s:s&&s.ts&&s.entries?s:null};
+      });
+      return j.nextPageToken?cloudList(j.nextPageToken,acc):acc;
     });
-    return {key:SYNC_KEY,ts:sess.ts,savedAt:new Date().toISOString(),date:sess.date,dia:sess.dayId,diaNome:sess.dayName,modo:(sess.variant||'full'),rows:rows};
   }
-  function syncSession(sess){
-    if(!SYNC_URL)return;
-    postSync(buildPayload(sess)).then(function(){ markSynced(sess.ts); refreshSyncBadges(); }).catch(function(){ refreshSyncBadges(); });
+  function cloudPut(ts,s,mod){return api('/'+ts,{method:'PATCH',body:JSON.stringify({fields:{json:{stringValue:s?JSON.stringify(s):''},mod:{integerValue:String(mod)},del:{booleanValue:!s}}})});}
+  function cloudSync(){
+    if(!user||loadAcc().uid!==user.uid)return;
+    if(cloud.busy){cloud.again=true;return;}
+    var uid=user.uid; cloud.busy=true; cloud.again=false; renderAccount();
+    cloudList('',{}).then(function(net){
+      if(!user||user.uid!==uid)throw {code:'conta'};
+      // daqui até o saveLog nada é assíncrono: um treino salvo durante a consulta não se perde
+      var acc=loadAcc(), have={}, ups=[], changed=false, log=[];
+      loadLog().forEach(function(s){
+        var n=net[s.ts]; have[s.ts]=1; delete acc.del[s.ts];
+        if(!n||(!n.del&&!n.s)||modOf(s)>n.mod)ups.push([s.ts,s,modOf(s)]);
+        else if(n.del){changed=true;return;}
+        else if(n.mod>modOf(s)){log.push(n.s);changed=true;return;}
+        log.push(s);
+      });
+      Object.keys(net).forEach(function(ts){
+        var n=net[ts]; if(have[ts]||n.del)return;
+        if(acc.del[ts]>=n.mod)ups.push([ts,null,acc.del[ts]]);
+        else if(n.s){log.push(n.s);changed=true;}
+      });
+      if(changed&&!saveLog(log))throw {code:'aparelho/sem-espaco'};
+      saveAcc(acc); if(changed)localChanged();
+      return ups.reduce(function(p,u){return p.then(function(){
+        if(!user||user.uid!==uid)throw {code:'conta'};
+        return cloudPut(u[0],u[1],u[2]).then(function(){ if(!u[1]){var a=loadAcc(); if(a.del[u[0]]===u[2]){delete a.del[u[0]];saveAcc(a);}} });
+      });},Promise.resolve());
+    }).then(function(){cloud.err='';cloud.at=Date.now();},function(e){
+      var c=(e&&e.code)||'sem-conexao'; if(c==='conta'){cloud.again=true;return;}
+      cloud.err=(e&&e.code&&c!=='auth/network-request-failed')?'Não foi possível salvar na nuvem. Seus treinos continuam neste aparelho. (código: '+c+')':'Sem internet. Seus treinos estão neste aparelho e vão para a conta quando a conexão voltar.';
+    }).then(function(){cloud.busy=false;renderAccount();if(cloud.again)cloudSync();});
   }
-  function refreshSyncBadges(){
-    [].slice.call(document.querySelectorAll('.sess[data-ts]')).forEach(function(card){
-      var ts=Number(card.getAttribute('data-ts')), b=card.querySelector('.syncbadge'); if(!b)return;
-      var ok=isSynced(ts);
-      b.textContent=ok?'Sincronizado':'Sincronização pendente';
-      b.className='syncbadge '+(ok?'is-ok':'is-pending');
-    });
-  }
-  function flushPending(){
-    if(!SYNC_URL)return;
-    var synced=loadSynced();
-    loadLog().forEach(function(sess){
-      if(synced.indexOf(sess.ts)<0){ postSync(buildPayload(sess)).then(function(){ markSynced(sess.ts); refreshSyncBadges(); }).catch(function(){}); }
-    });
-  }
-  function syncDelete(ts){ unmarkSynced(ts); if(SYNC_URL){ postSync({key:SYNC_KEY,ts:ts,rows:[]}).catch(function(){}); } }
+  window.addEventListener('online',cloudSync);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)cloudSync();});
   function isDone(e){return !!(e.sets||[]).length||e.status==='done';}
   function countSets(s){return Object.keys(s.entries||{}).reduce(function(n,k){return n+((s.entries[k].sets||[]).length);},0);}
   function setsTxt(e){
@@ -1199,7 +1236,7 @@
     var rest=es.filter(function(e){return !isDone(e)&&!e.obs;}), nm=function(l){return l.map(function(e){return esc(e.nm);}).join(', ');};
     var pl=rest.filter(function(e){return e.status==='skip';}), nf=rest.filter(function(e){return e.status!=='skip';});
     var sk=(pl.length?'<p class="sk">Pulado: '+nm(pl)+'</p>':'')+(nf.length?'<p class="sk">Não feito: '+nm(nf)+'</p>':'');
-    return '<article class="sess" data-ts="'+s.ts+'"><div class="sess__top"><span class="plate t'+(no||1)+'" aria-hidden="true">'+(no||'–')+'</span><div class="sess__id"><h2>'+esc(s.dayName)+'</h2><p>'+esc(s.date)+(s.variant==='db'?', só halteres':'')+(durTxt(s)?'<span class="dur">'+ic('clock')+durTxt(s)+'</span>':'')+(SYNC_URL?' <span class="syncbadge"></span>':'')+'</p></div>'+
+    return '<article class="sess" data-ts="'+s.ts+'"><div class="sess__top"><span class="plate t'+(no||1)+'" aria-hidden="true">'+(no||'–')+'</span><div class="sess__id"><h2>'+esc(s.dayName)+'</h2><p>'+esc(s.date)+(s.variant==='db'?', só halteres':'')+(durTxt(s)?'<span class="dur">'+ic('clock')+durTxt(s)+'</span>':'')+'</p></div>'+
       '<button class="ib" type="button" data-edit="'+s.ts+'" aria-label="Editar treino de '+esc(s.date)+'">'+ic('edit')+'</button><button class="ib" type="button" data-del="'+s.ts+'" aria-label="Excluir treino de '+esc(s.date)+'">'+ic('trash')+'</button></div>'+
       '<div class="sess__body">'+lines+sk+'<button class="rate" type="button" data-rate="'+s.ts+'">'+starsHtml(review(s).stars)+'<u>Ver avaliação</u></button></div></article>';
   }
@@ -1236,7 +1273,7 @@
     }else if(month.length)h+='<h2 class="sec">Treinos de '+monthName(calM)+'</h2><div class="days">'+month.map(sessRow).join('')+'</div>';
     else h+='<div class="empty"><h2>'+(log.length?'Nenhum treino em '+monthName(calM):'Nenhum treino ainda')+'</h2><p>'+(log.length?'Use as setas do calendário para ver outros meses.':'Quando você salvar o primeiro, o dia fica marcado no calendário.')+'</p>'+(sameMonth(now.getTime(),calM)?'<button class="btn btn--main" type="button" data-go="treino">Ver próximo treino</button>':'')+'</div>';
     h+=(log.length?'<div class="ph__a"><button class="btn btn--sm" type="button" id="btnCopy">Copiar resumo</button><button class="btn btn--sm" type="button" id="btnDl">Baixar dados</button></div>':'')+'<div id="acct"></div></div></div>';
-    panels.hist.innerHTML=h; refreshSyncBadges(); renderAccount();
+    panels.hist.innerHTML=h; renderAccount();
     if(log.length){$('btnCopy').addEventListener('click',copyAll);$('btnDl').addEventListener('click',downloadJSON);}
   }
   function moveMonth(btn){
@@ -1252,7 +1289,7 @@
   function deleteSession(ts){
     var s=loadLog().filter(function(x){return x.ts===ts;})[0]; if(!s)return;
     ask('Excluir este treino?',s.dayName+', de '+s.date+'. Não dá pra desfazer.','Excluir treino',function(){
-      saveLog(loadLog().filter(function(x){return x.ts!==ts;})); syncDelete(ts); refreshSuggestions(); renderHist(); toast('Treino excluído');
+      saveLog(loadLog().filter(function(x){return x.ts!==ts;})); cloudDelete(ts); refreshSuggestions(); renderHist(); toast('Treino excluído');
     });
   }
   function editSession(ts){
@@ -1277,13 +1314,13 @@
       if(old.sub)entries[id].sub=old.sub;
       if(old.status&&!(old.status==='skip'&&entries[id].sets.length))entries[id].status=old.status;
     });
-    s.entries=entries;
+    s.entries=entries; s.mod=Date.now();
     if(fmtDate(pd)!==s.date){ // só muda o identificador quando a data muda de fato
       var nt=pd.getTime(); while(log.some(function(x){return x!==s&&x.ts===nt;}))nt++;
-      syncDelete(ts); s.date=fmtDate(pd); s.ts=nt;
+      cloudDelete(ts); s.date=fmtDate(pd); s.ts=nt;
     }
     if(!saveLog(log)){toast('Não foi possível salvar neste aparelho');return;}
-    unmarkSynced(s.ts); syncSession(s); refreshSuggestions(); openHistAt(s.ts); renderHist(); toast('Alterações salvas');
+    cloudSync(); refreshSuggestions(); openHistAt(s.ts); renderHist(); toast('Alterações salvas');
   }
   function summaryText(){
     var out='=== FITLIFE — HISTÓRICO ===\n';
@@ -1325,7 +1362,6 @@
     startSession(d.dayId,d);
   })();
   render(location.hash.slice(1)||'inicio');
-  flushPending();
   initAccount();
 })();
 </script>
